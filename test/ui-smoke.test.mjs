@@ -292,8 +292,9 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
     // 3. 四个标签逐一渲染
     await clickButton('修为统计')
     const statsText = text()
-    assert.match(statsText, /基础经验/)
-    assert.match(statsText, /加成经验/)
+    assert.match(statsText, /基础修为/)
+    assert.match(statsText, /加成修为/)
+    assert.doesNotMatch(statsText, /基础经验|加成经验/)
     assert.match(statsText, /当前加成合计/)
     assert.match(statsText, /打坐吐纳/)
 
@@ -313,4 +314,82 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
     for (const c of cleanups) { try { await c() } catch {} }
     fs.rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('面板：突破成功与失败的结果都会常驻显示且不重复，离开洞府页后清除', async () => {
+  const game = await import(pathToFileURL(path.resolve(here, '..', 'lib', 'game.js')).href)
+  const NOW = new Date(2026, 11, 28, 12, 0, 0).getTime()
+  const state = game.createInitialState(NOW)
+  game.completeSetup(state, { name: '小蓝', locationId: 'yunhai', talentId: 'guomu', now: NOW })
+  state.xp = game.REALMS[0].endAt
+  state.breakthrough = { fails: 0, attempts: 0, success: 0 }
+  let roll = 0
+  const snap = () => game.buildSnapshot(state, { now: NOW, activeTasks: 0 })
+  const fakeFetch = async (url, init) => {
+    if (String(url).endsWith('/state')) {
+      return { ok: true, status: 200, json: async () => ({ ok: true, snapshot: snap() }) }
+    }
+    if (String(url).endsWith('/action')) {
+      const body = JSON.parse(init.body)
+      assert.equal(body.action, 'breakthrough')
+      const result = game.attemptBreakthrough(state, { now: NOW, rng: () => roll })
+      return { ok: true, status: 200, json: async () => ({ ok: true, result, snapshot: snap() }) }
+    }
+    throw new Error('unexpected url ' + url)
+  }
+  const mod = loadClientModule(fakeFetch)
+  const React = createMiniReact()
+  const plugin = mod.factory((name) => {
+    if (name === 'react') return React.React
+    throw new Error('unexpected require: ' + name)
+  })
+  const regs = []
+  plugin.apply({ slots: { inject(_n, cb) { cb() }, register(opts, comp) { regs.push({ opts, comp }) } } })
+  const main = regs.find((x) => x.opts.name === 'main')
+  const r = React
+  const text = () => walk(r.tree()).map((n) => (n.tag === '#text' ? n.children[0] : '')).join('')
+  const find = (pred) => walk(r.tree()).find(pred)
+  const clickExact = async (label) => {
+    const btn = find((n) => n.tag === 'button' && textOf(n).trim() === label)
+    assert.ok(btn, '找不到按钮：' + label)
+    btn.props.onClick()
+    await r.settle()
+  }
+  const count = (hay, needle) => hay.split(needle).length - 1
+
+  // 1) 成功：进入筑基期后不再「可突破」，结果条仍应常驻且不与「上次结果」重复
+  r.mount(main.comp)
+  await r.settle()
+  assert.match(text(), /九层圆满 · 待突破至 筑基期/)
+  await clickExact('尝试突破')
+  let t = text()
+  assert.match(t, /突破成功！已踏入筑基期/)
+  assert.equal(count(t, '突破成功！已踏入筑基期'), 1, '成功提示不应与上次结果重复出现')
+  assert.ok(find((n) => n.tag === 'div' && String(n.props.className || '').includes('xsyx-break-result')))
+  assert.equal(find((n) => n.tag === 'button' && textOf(n).includes('尝试突破')), undefined, '成功后突破按钮应消失')
+  await r.pass()
+  t = text()
+  assert.match(t, /突破成功！已踏入筑基期/, '进入下一境后结果条仍应显示')
+  assert.equal(count(t, '突破成功！已踏入筑基期'), 1)
+
+  // 2) 离开洞府页再回来：结果条清除
+  await clickExact('修仙日历')
+  await clickExact('洞府')
+  assert.doesNotMatch(text(), /突破成功！已踏入筑基期/)
+
+  // 3) 失败：进度回退到 85%，结果条仍应常驻并给出下次成功率
+  state.xp = game.REALMS[1].endAt
+  roll = 0.999
+  r.mount(main.comp)
+  await r.settle()
+  assert.match(text(), /九层圆满 · 待突破至 金丹期/)
+  await clickExact('尝试突破')
+  t = text()
+  assert.match(t, /突破失败，损失 \d+ 修为。下次成功率提升至 \d+%/)
+  assert.match(t, /待突破至 金丹期/, '失败后仍在筑基期，但已不再圆满')
+  assert.equal(count(t, '突破失败，损失'), 1, '失败提示不应重复')
+  assert.equal(find((n) => n.tag === 'div' && String(n.props.className || '').includes('xsyx-break-msg')), undefined, '有本次结果时不应再显示旧的「上一次突破」行')
+  assert.equal(find((n) => n.tag === 'button' && textOf(n).includes('尝试突破')), undefined, '失败后突破按钮应消失')
+  await r.pass()
+  assert.match(text(), /突破失败，损失 \d+ 修为/, '失败后结果条仍应显示')
 })
