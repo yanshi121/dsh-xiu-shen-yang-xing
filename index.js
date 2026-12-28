@@ -12,7 +12,9 @@ import os from 'node:os'
 import path from 'node:path'
 import {
   ackEvent,
+  attemptBreakthrough,
   buildSnapshot,
+  completeSetup,
   createInitialState,
   normalizeState,
   settleTask,
@@ -190,6 +192,23 @@ export function apply(ctx, config = {}) {
               const ok = id ? ackEvent(state, id) : false
               if (ok) persist()
               return jsonResponse({ ok, snapshot: snapshot() })
+            }
+            if (body?.action === 'setup') {
+              const result = completeSetup(state, {
+                name: body?.name,
+                locationId: body?.locationId,
+                talentId: body?.talentId,
+                now: Date.now(),
+              })
+              if (!result.ok) return jsonResponse({ ok: false, error: result.message || result.error, snapshot: snapshot() }, 400)
+              persist()
+              return jsonResponse({ ok: true, snapshot: snapshot() })
+            }
+            if (body?.action === 'breakthrough') {
+              const result = attemptBreakthrough(state, { now: Date.now() })
+              if (!result.ok) return jsonResponse({ ok: false, error: result.message || result.error, snapshot: snapshot() }, 409)
+              persist()
+              return jsonResponse({ ok: true, result, snapshot: snapshot() })
             }
             return jsonResponse({ ok: false, error: 'unknown action' }, 400)
           } catch (err) {

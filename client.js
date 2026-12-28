@@ -259,6 +259,127 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion: reduce) {
   .xsyx-root *, .xsyx-root *::before, .xsyx-root *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+
+/* ---- 开局设定 v0.2.0 ---- */
+.xsyx-setup-banner { position: relative; height: clamp(150px, 17vw, 200px); border-radius: 22px; overflow: hidden; background: #efe3cc; border: 1px solid rgba(42,38,32,.14); box-shadow: 0 22px 44px -28px rgba(24,40,34,.5), 0 2px 6px rgba(24,40,34,.06); isolation: isolate; margin-bottom: 14px; }
+.xsyx-setup-banner .xsyx-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.xsyx-setup-banner .xsyx-hero-top { top: 14px; }
+.xsyx-setup-banner .xsyx-hero-caption { bottom: 12px; }
+.xsyx-setup { padding: 22px 24px 22px; }
+.xsyx-setup-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 26px; align-items: start; }
+.xsyx-setup-col { min-width: 0; }
+.xsyx-field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.xsyx-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.xsyx-field-title { font-size: 13.5px; font-weight: 700; letter-spacing: .5px; color: var(--x-text); margin: 0; }
+.xsyx-field-note { font-size: 11.5px; color: var(--x-text-2); line-height: 1.6; }
+.xsyx-input { width: 100%; font-family: var(--x-display); font-size: 19px; letter-spacing: 1px; color: var(--x-text); background: var(--x-bg); border: 1px solid var(--x-hairline); border-radius: 12px; padding: 10px 14px; outline: none; transition: border-color .15s ease, box-shadow .15s ease; }
+.xsyx-input::placeholder { color: var(--x-text-2); opacity: .75; font-family: var(--x-body); font-size: 13.5px; letter-spacing: 0; }
+.xsyx-input:focus { border-color: var(--x-jade); box-shadow: 0 0 0 3px color-mix(in srgb, #2f8f6b 18%, transparent); }
+.xsyx-locs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.xsyx-opt { appearance: none; text-align: left; font-family: var(--x-body); cursor: pointer; width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 11px; border-radius: 14px; border: 1px solid var(--x-hairline); background: var(--x-card); color: var(--x-text); transition: border-color .15s ease, background .15s ease, box-shadow .15s ease, transform .12s ease; }
+.xsyx-opt:hover { border-color: color-mix(in srgb, #2f8f6b 45%, var(--x-hairline)); transform: translateY(-1px); }
+.xsyx-opt:focus-visible { outline: 2px solid var(--x-jade); outline-offset: 2px; }
+.xsyx-opt[aria-pressed="true"] { border-color: var(--x-jade); background: color-mix(in srgb, #2f8f6b 7%, var(--x-card)); box-shadow: 0 0 0 1px var(--x-jade), 0 10px 20px -16px rgba(47,143,107,.7); }
+.xsyx-opt:disabled, .xsyx-ghost:disabled, .xsyx-cta:disabled { opacity: .65; cursor: progress; }
+.xsyx-opt-top { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.xsyx-opt-glyph { width: 30px; height: 30px; flex: none; border-radius: 8px; display: grid; place-items: center; font-family: var(--x-display); font-size: 17px; font-weight: 700; color: #f9efe0; background: #2f8f6b; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22); transform: rotate(-2deg); }
+.xsyx-opt-name { font-size: 14px; font-weight: 700; letter-spacing: .5px; flex: 1; min-width: 0; }
+.xsyx-opt-bonus { font-size: 12px; font-weight: 700; color: var(--x-gold-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xsyx-opt-desc { font-size: 12px; color: var(--x-text-2); line-height: 1.55; }
+.xsyx-talent { display: flex; gap: 14px; align-items: flex-start; padding: 14px 15px; border-radius: 16px; border: 1px dashed color-mix(in srgb, #b4453a 40%, var(--x-hairline)); background: linear-gradient(180deg, color-mix(in srgb, #c08a2e 7%, var(--x-card)), var(--x-card)); }
+.xsyx-talent-glyph { width: 52px; height: 52px; flex: none; border-radius: 12px; display: grid; place-items: center; font-family: var(--x-display); font-size: 28px; font-weight: 700; color: #fbf1df; background: #b4453a; box-shadow: inset 0 0 0 2px rgba(255,238,214,.35), 0 10px 18px -12px rgba(180,69,58,.8); transform: rotate(-3deg); }
+.xsyx-talent-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.xsyx-talent-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.xsyx-talent-name { font-family: var(--x-display); font-size: 19px; font-weight: 700; letter-spacing: 1px; }
+.xsyx-grade { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--x-hairline); color: var(--x-text-2); background: var(--x-sunken); white-space: nowrap; }
+.xsyx-grade.g1 { color: var(--x-jade-ink); border-color: color-mix(in srgb, #2f8f6b 30%, transparent); background: var(--x-jade-soft); }
+.xsyx-grade.g2 { color: var(--x-gold-ink); border-color: color-mix(in srgb, #c08a2e 35%, transparent); background: color-mix(in srgb, #c08a2e 12%, transparent); }
+.xsyx-grade.g3 { color: var(--x-cinnabar-ink); border-color: color-mix(in srgb, #b4453a 35%, transparent); background: color-mix(in srgb, #b4453a 11%, transparent); }
+.xsyx-talent-bonus { font-size: 12.5px; font-weight: 700; color: var(--x-gold-ink); }
+.xsyx-talent-desc { font-size: 12.5px; color: var(--x-text-2); line-height: 1.65; }
+.xsyx-ghost { appearance: none; align-self: flex-start; margin-top: 6px; font-family: var(--x-body); font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--x-jade-ink); background: var(--x-jade-soft); border: 1px solid color-mix(in srgb, #2f8f6b 30%, transparent); border-radius: 999px; padding: 6px 14px; cursor: pointer; transition: filter .15s ease, transform .12s ease; }
+.xsyx-ghost:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.xsyx-ghost:focus-visible { outline: 2px solid var(--x-jade); outline-offset: 2px; }
+.xsyx-setup-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.xsyx-sum-chip { font-size: 11.5px; color: var(--x-text-2); background: var(--x-sunken); border: 1px solid var(--x-hairline); border-radius: 999px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+.xsyx-sum-chip b { color: var(--x-text); font-weight: 700; }
+.xsyx-cta { width: 100%; margin-top: 16px; appearance: none; border: none; border-radius: 13px; padding: 12px 16px; background: #b4453a; color: #fbf5e9; font-family: var(--x-body); font-size: 15px; font-weight: 700; letter-spacing: 3px; cursor: pointer; box-shadow: 0 12px 22px -14px rgba(180,69,58,.9), inset 0 1px 0 rgba(255,255,255,.18); transition: transform .12s ease, filter .15s ease; }
+.xsyx-cta:hover { filter: brightness(1.06); }
+.xsyx-cta:active { transform: translateY(1px) scale(.995); }
+.xsyx-cta:focus-visible { outline: 2px solid var(--x-text); outline-offset: 3px; }
+.xsyx-setup-error { margin-top: 10px; font-size: 12.5px; color: var(--dsw-alias-state-error-primary, #c0392b); min-height: 18px; line-height: 1.5; }
+.xsyx-setup-foot { margin-top: 10px; font-size: 11.5px; color: var(--x-text-2); line-height: 1.7; }
+
+/* ---- 境界等级与突破 v0.2.0 ---- */
+.xsyx-realm-id { display: flex; flex-direction: column; gap: 4px; }
+.xsyx-realm-level { font-size: 12px; color: var(--x-text-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.xsyx-level-badge { font-size: 11px; font-weight: 700; letter-spacing: .5px; padding: 2px 8px; border-radius: 999px; color: var(--x-gold-ink); background: color-mix(in srgb, #c08a2e 13%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xsyx-break { margin-top: 12px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px 22px; flex-wrap: wrap; border-color: color-mix(in srgb, #c08a2e 45%, var(--x-hairline)); background: linear-gradient(135deg, color-mix(in srgb, #c08a2e 10%, var(--x-card)), var(--x-card) 60%); }
+.xsyx-break-main { flex: 1; min-width: 240px; }
+.xsyx-break-title { font-family: var(--x-display); font-size: 19px; font-weight: 700; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.xsyx-break-tag { font-family: var(--x-body); font-size: 11px; font-weight: 700; color: #fff7e8; background: #b4453a; border-radius: 999px; padding: 2px 9px; letter-spacing: 1.5px; }
+.xsyx-break-text { margin-top: 6px; font-size: 12.5px; line-height: 1.7; color: var(--x-text-2); }
+.xsyx-break-text b { color: var(--x-text); font-weight: 600; }
+.xsyx-break-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.xsyx-break-chance { font-family: var(--x-display); font-size: 26px; font-weight: 700; color: var(--x-gold-ink); line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+.xsyx-break-chance small { font-family: var(--x-body); font-size: 11px; color: var(--x-text-2); font-weight: 500; display: block; text-align: right; margin-top: 3px; letter-spacing: .5px; }
+.xsyx-btn.xsyx-btn-inline { width: auto; margin-top: 0; padding: 10px 22px; font-size: 13.5px; letter-spacing: 2px; background: #b4453a; box-shadow: 0 12px 22px -14px rgba(180,69,58,.85), inset 0 1px 0 rgba(255,255,255,.18); }
+.xsyx-break-msg { margin-top: 8px; font-size: 12.5px; line-height: 1.6; }
+.xsyx-break-msg.ok { color: var(--x-jade-ink); font-weight: 600; }
+.xsyx-break-msg.bad { color: var(--x-cinnabar-ink); font-weight: 600; }
+
+/* ---- 修为统计 v0.2.0 ---- */
+.xsyx-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.xsyx-big { padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.xsyx-big-value { font-family: var(--x-display); font-size: 34px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--x-text); display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.xsyx-big-value small { font-family: var(--x-body); font-size: 12px; font-weight: 500; color: var(--x-text-2); letter-spacing: .4px; }
+.xsyx-big-value.is-bonus { color: var(--x-gold-ink); }
+.xsyx-big-sub { font-size: 12px; color: var(--x-text-2); line-height: 1.65; }
+.xsyx-stats-card { padding: 18px 20px 14px; margin-top: 12px; }
+.xsyx-split { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--x-sunken); box-shadow: inset 0 0 0 1px var(--x-hairline); }
+.xsyx-split-base { height: 100%; background: #2f8f6b; }
+.xsyx-split-bonus { height: 100%; background: #c08a2e; }
+.xsyx-legend-row { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 6px; font-size: 11.5px; color: var(--x-text-2); }
+.xsyx-legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+.xsyx-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+.xsyx-dot.is-base { background: #2f8f6b; }
+.xsyx-dot.is-bonus { background: #c08a2e; }
+.xsyx-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.xsyx-table th, .xsyx-table td { padding: 8px 0; text-align: right; border-bottom: 1px dashed var(--x-hairline); }
+.xsyx-table th:first-child, .xsyx-table td:first-child { text-align: left; }
+.xsyx-table td { font-weight: 600; color: var(--x-text); }
+.xsyx-table thead th { color: var(--x-text-2); font-weight: 600; font-size: 11.5px; letter-spacing: .5px; }
+.xsyx-table tbody th { color: var(--x-text-2); font-weight: 500; }
+.xsyx-table tr:last-child td, .xsyx-table tr:last-child th { border-bottom: none; }
+.xsyx-table .is-bonus { color: var(--x-gold-ink); }
+.xsyx-bonus-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.xsyx-bonus-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--x-hairline); font-size: 13px; color: var(--x-text-2); }
+.xsyx-bonus-list li b { color: var(--x-gold-ink); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xsyx-bonus-list li.is-total { border-bottom: none; padding-bottom: 2px; color: var(--x-text); font-weight: 600; }
+.xsyx-rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.xsyx-rule-list li { position: relative; padding-left: 13px; font-size: 12.5px; line-height: 1.65; color: var(--x-text-2); }
+.xsyx-rule-list li::before { content: ""; position: absolute; left: 0; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--x-jade); }
+
+@media (max-width: 860px) {
+  .xsyx-setup-grid { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (max-width: 640px) {
+  .xsyx-setup { padding: 16px 15px 18px; }
+  .xsyx-setup-banner { height: 150px; border-radius: 18px; }
+  .xsyx-stats-grid { grid-template-columns: 1fr; }
+  .xsyx-big-value { font-size: 28px; }
+  .xsyx-break { padding: 14px 15px; }
+  .xsyx-break-side { flex-direction: row; align-items: center; flex-wrap: wrap; align-self: stretch; justify-content: space-between; }
+  .xsyx-break-chance { text-align: left; font-size: 22px; }
+  .xsyx-break-chance small { text-align: left; }
+}
+@media (max-width: 400px) {
+  .xsyx-locs { grid-template-columns: 1fr; }
+}
+.xsyx-table tr.xsyx-table-total th, .xsyx-table tr.xsyx-table-total td { color: var(--x-text); font-weight: 700; border-bottom: none; padding-top: 12px; }
+.xsyx-split-note { margin-top: 12px; font-size: 12px; color: var(--x-text-2); line-height: 1.7; }
+.xsyx-stats-card .xsyx-rule-list { margin-top: 14px; }
+.xsyx-field-head .xsyx-ghost { margin-top: 0; align-self: center; }
 `
 
     /* ---------------- 工具函数 ---------------- */
@@ -270,6 +391,48 @@ window.__ModuleLoader__.load({
     function seconds(ms) { return Math.max(1, Math.round((Number(ms) || 0) / 1000)) }
     function hours(ms) { return Math.max(1, Math.round((Number(ms) || 0) / 3600000)) }
     function percent(v) { return Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100) }
+    function plainRate(rate) {
+      const v = Math.round((Number(rate) || 0) * 1000) / 10
+      return v + '%'
+    }
+    function pctRate(rate) {
+      const v = Math.round((Number(rate) || 0) * 1000) / 10
+      return (v > 0 ? '+' : '') + v + '%'
+    }
+    function fmtTick(v) {
+      const n = Number(v) || 0
+      return Number.isInteger(n) ? String(n) : (Math.round(n * 100) / 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
+    }
+    function gradeClass(grade) {
+      if (grade === '仙品') return 'g3'
+      if (grade === '上品') return 'g2'
+      if (grade === '良品') return 'g1'
+      return 'g0'
+    }
+    const SCENE_CAPTIONS = {
+      tingyu: '雨打芭蕉，一呼一吸',
+      zhuying: '竹风穿堂，气自往来',
+      lingquan: '灵泉汩汩，浊气自去',
+      yunhai: '云海无边，心自逍遥',
+    }
+    function pickTalent(talents, avoidId) {
+      const list = Array.isArray(talents) ? talents : []
+      if (list.length === 0) return null
+      let pool = list
+      if (avoidId && list.length > 1) {
+        const rest = list.filter((t) => t.id !== avoidId)
+        if (rest.length > 0) pool = rest
+      }
+      const weights = pool.map((t) => Math.max(0, Number(t.weight) || 0))
+      const total = weights.reduce((a, b) => a + b, 0)
+      if (total <= 0) return pool[Math.floor(Math.random() * pool.length)]
+      let roll = Math.random() * total
+      for (let i = 0; i < pool.length; i++) {
+        roll -= weights[i]
+        if (roll < 0) return pool[i]
+      }
+      return pool[pool.length - 1]
+    }
     function cnDate(key) {
       const parts = String(key).split('-').map(Number)
       if (parts.length !== 3) return String(key)
@@ -469,7 +632,12 @@ window.__ModuleLoader__.load({
 
     function Hero({ snap }) {
       const active = snap.activeTasks > 0
+      const s = snap.setup
+      const loc = s && s.location ? s.location : null
+      const r = snap.realm
       const particles = [[12, '0s', 5], [26, '1.4s', 3], [44, '2.6s', 4], [58, '0.8s', 6], [72, '2.1s', 3], [84, '3.2s', 5], [36, '3.8s', 3]]
+      const caption = (loc && SCENE_CAPTIONS[loc.id]) || '一呼一吸，皆是修为'
+      const chipText = active ? '任务中 · 双倍修炼' : (r.readyBreakthrough ? '九层圆满 · 待突破' : '吐纳中')
       return h('section', { className: 'xsyx-hero', 'aria-label': '洞府画卷' },
         h(Scene),
         h('div', { className: 'xsyx-particles', 'aria-hidden': 'true' },
@@ -479,32 +647,68 @@ window.__ModuleLoader__.load({
           }))
         ),
         h('div', { className: 'xsyx-hero-top' },
-          h('span', { className: 'xsyx-chip' }, h('span', { className: 'xsyx-chip-dot' }), '听雨洞 · ' + snap.realm.name),
-          h('span', { className: 'xsyx-chip ' + (active ? 'xsyx-chip-hot' : '') }, active ? '任务中 · 双倍修炼' : '吐纳中')
+          h('span', { className: 'xsyx-chip' }, loc ? (loc.glyph + ' ' + loc.name + ' · ' + r.name) : r.name),
+          h('span', { className: 'xsyx-chip ' + ((active || r.readyBreakthrough) ? 'xsyx-chip-hot' : '') }, chipText)
         ),
-        h('div', { className: 'xsyx-hero-caption', 'aria-hidden': 'true' }, '一呼一吸，皆是修为')
+        h('div', { className: 'xsyx-hero-caption', 'aria-hidden': 'true' }, caption)
       )
     }
 
-    function RealmStrip({ snap }) {
+    function RealmStrip({ snap, onBreakthrough, busy, message }) {
       const r = snap.realm
+      const bt = snap.breakthrough
+      const c = snap.consts
       const pct = percent(r.progress)
-      return h('section', { className: 'xsyx-realm xsyx-card' },
-        h('div', { className: 'xsyx-realm-id' },
-          h('div', { className: 'xsyx-eyebrow' }, '当前境界'),
-          h('div', { className: 'xsyx-realm-name' }, r.name, h('span', { className: 'xsyx-realm-idx' }, '第 ' + (r.index + 1) + ' 境'))
-        ),
-        h('div', { className: 'xsyx-realm-bar-wrap' },
-          h('div', { className: 'xsyx-bar-row' },
-            h('span', null, '修为 ', h('strong', null, fmtNum(snap.xp))),
-            h('span', null, r.next ? '距 ' + r.next.name + ' 还差 ' + fmtNum(r.toNext) : '已臻圆满')
+      const nextText = r.next
+        ? (r.next.kind === 'layer' ? '距 ' + r.next.name + ' 还差 ' + fmtNum(r.toNext) : '九层圆满 · 待突破至 ' + r.next.name)
+        : '已臻圆满'
+      const footText = r.next
+        ? (r.next.kind === 'layer'
+          ? '下一层 · ' + r.next.name + '（累计 ' + fmtNum(r.next.at) + ' 修为）'
+          : '本境终点 ' + fmtNum(r.realmEnd) + ' 修为 · 突破成功才可进入' + r.next.name)
+        : '混元境圆满 · 修为 ' + fmtNum(r.maxXp)
+      const last = bt.last
+      return h(React.Fragment, null,
+        h('section', { className: 'xsyx-realm xsyx-card' },
+          h('div', { className: 'xsyx-realm-id' },
+            h('div', { className: 'xsyx-eyebrow' }, '当前境界'),
+            h('div', { className: 'xsyx-realm-name' }, r.name, h('span', { className: 'xsyx-realm-idx' }, '第 ' + (r.index + 1) + ' / ' + c.realms + ' 境')),
+            h('div', { className: 'xsyx-realm-level' },
+              h('span', { className: 'xsyx-level-badge' }, 'Lv.' + r.level + ' / ' + r.maxLevel),
+              h('span', null, r.layerLabel + ' · 本境共 ' + c.layers + ' 层')
+            )
           ),
-          h('div', {
-            className: 'xsyx-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100,
-            'aria-valuenow': pct, 'aria-label': '境界进度',
-          }, h('div', { className: 'xsyx-bar-fill', style: { width: pct + '%' } })),
-          h('div', { className: 'xsyx-bar-foot' }, r.next ? ('下一境 · ' + r.next.name + '（' + fmtNum(r.next.at) + ' 修为）') : '逍遥自在，修为仍在累积')
-        )
+          h('div', { className: 'xsyx-realm-bar-wrap' },
+            h('div', { className: 'xsyx-bar-row' },
+              h('span', null, '修为 ', h('strong', null, fmtNum(snap.xp))),
+              h('span', null, nextText)
+            ),
+            h('div', {
+              className: 'xsyx-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100,
+              'aria-valuenow': pct, 'aria-label': r.next && r.next.kind === 'layer' ? '当前层进度' : '本境修为进度',
+            }, h('div', { className: 'xsyx-bar-fill', style: { width: pct + '%' } })),
+            h('div', { className: 'xsyx-bar-foot' }, footText)
+          )
+        ),
+        r.readyBreakthrough ? h('section', { className: 'xsyx-break xsyx-card', role: 'region', 'aria-label': '境界突破' },
+          h('div', { className: 'xsyx-break-main' },
+            h('div', { className: 'xsyx-break-title' }, h('span', { className: 'xsyx-break-tag' }, '瓶颈'), '叩问' + bt.nextName),
+            h('div', { className: 'xsyx-break-text' },
+              '九层圆满，只差临门一脚。成功率 ', h('b', null, plainRate(bt.chance)),
+              '；失败将损失本境 ', h('b', null, plainRate(c.breakthroughLoss)), ' 修为（退回本境 ', h('b', null, Math.round((1 - c.breakthroughLoss) * 100) + '%'), ' 处），但下次成功率 ', h('b', null, '+' + plainRate(c.breakthroughPity)),
+              '，最高 ', h('b', null, plainRate(c.breakthroughMax)), '。',
+              bt.fails > 0 ? ' 已失败 ' + bt.fails + ' 次，气运正在攒着。' : ''
+            ),
+            last ? h('div', { className: 'xsyx-break-msg ' + (last.success ? 'ok' : 'bad') },
+              last.success ? ('上一次突破成功 · 已入' + last.to) : ('上一次突破失败 · 损失 ' + fmtNum(last.lost) + ' 修为')
+            ) : null,
+            message ? h('div', { className: 'xsyx-break-msg ' + (message.ok ? 'ok' : 'bad'), role: 'status' }, message.text) : null
+          ),
+          h('div', { className: 'xsyx-break-side' },
+            h('div', { className: 'xsyx-break-chance' }, plainRate(bt.chance), h('small', null, '本次成功率' + (bt.attempts > 0 ? ' · 已尝试 ' + bt.attempts + ' 次' : ''))),
+            h('button', { type: 'button', className: 'xsyx-btn xsyx-btn-inline', disabled: !!busy, onClick: onBreakthrough }, busy === 'breakthrough' ? '叩问中…' : '尝试突破')
+          )
+        ) : null
       )
     }
 
@@ -524,24 +728,23 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function HomeTab({ snap }) {
+    function HomeTab({ snap, onBreakthrough, busy, breakMsg }) {
       const t = snap.today
       const totals = snap.totals
       const c = snap.consts
+      const s = snap.setup
       const tasks = snap.recentTasks || []
       const tips = [
-        ['自动修炼', 'Harness 开着就在打坐：每 ' + seconds(c.tickMs) + ' 秒 +' + c.tickXp + ' 修为；断开或休眠最多补 ' + hours(c.offlineCapMs) + ' 小时。'],
-        ['任务双倍', '任务执行期间打坐收益 ×2；任务完成时的历练结算也 ×2。'],
-        ['随机奇遇', '完成任务有 ' + Math.round(c.triggerChance * 100) + '% 概率触发奇遇（连续 ' + c.pity + ' 次未触发则下一次必出），修为在动态区间内随机取整。算法见「奇遇簿」。'],
+        ['自动修炼', '设定完成后，Harness 开着就在打坐：每 ' + seconds(c.tickMs) + ' 秒 +' + c.tickXp + ' 基础修为（任务中 ×2）；天赋与地点的加成另算，离线最多补 ' + hours(c.offlineCapMs) + ' 小时。'],
+        ['任务双倍', '任务执行期间打坐修为 ×2；任务完成结算的历练修为也 ×2；天赋与地点加成再作用于其上。'],
+        ['境界与突破', '共 ' + c.realms + ' 境 × ' + c.layers + ' 层 = ' + c.maxLevel + ' 级。每境九层圆满后会卡在瓶颈，必须突破成功才能进入下一境；成功率基础 ' + plainRate(c.breakthroughBase) + '、每重境 −' + plainRate(c.breakthroughStep) + '，失败损失本境 ' + plainRate(c.breakthroughLoss) + ' 修为，但下次成功率 +' + plainRate(c.breakthroughPity) + '。'],
+        ['奇遇与日历', '完成任务有 ' + Math.round(c.triggerChance * 100) + '% 概率触发奇遇，修为在动态区间内随机取整，同样享受加成。修仙日历只按「基础修为」着色，加成经验不计入颜色，单独看「修为统计」。'],
       ]
       return h(React.Fragment, null,
         h(Hero, { snap }),
-        h(RealmStrip, { snap }),
+        h(RealmStrip, { snap, onBreakthrough, busy, message: breakMsg }),
         h('div', { className: 'xsyx-stats' },
-          h(StatCard, {
-            icon: '今', label: '今日修为', value: fmtNum(t.xp),
-            sub: '打坐 ' + fmtNum(t.idle) + ' · 历练 ' + fmtNum(t.task) + ' · 奇遇 ' + fmtNum(t.event),
-          }),
+          h(StatCard, { icon: '今', label: '今日修为', value: fmtNum(t.xp), sub: '基础 ' + fmtNum(t.base) + ' · 加成 +' + fmtNum(t.bonus) }),
           h(StatCard, { icon: '续', label: '连续修炼', value: fmtNum(snap.streak.current), unit: '天', sub: '最长 ' + snap.streak.best + ' 天' }),
           h(StatCard, { icon: '炼', label: '完成任务', value: fmtNum(totals.tasks), unit: '次', sub: '历练结算 ×2' }),
           h(StatCard, {
@@ -553,7 +756,7 @@ window.__ModuleLoader__.load({
           h('section', { className: 'xsyx-card xsyx-list-card' },
             h('div', { className: 'xsyx-card-head' },
               h('h2', { className: 'xsyx-h2' }, '最近历练'),
-              h('span', { className: 'xsyx-hint' }, '任务完成自动结算')
+              h('span', { className: 'xsyx-hint' }, '基础与加成分开记 · 当前加成 ' + pctRate(s.bonusRate))
             ),
             tasks.length === 0
               ? h(EmptyState, { glyph: '静', title: '尚无历练记录', text: '去完成一个任务吧，历练与奇遇都会记在这里。' })
@@ -561,11 +764,11 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'xsyx-task-dot', 'aria-hidden': 'true' }),
                   h('div', { className: 'xsyx-task-main' },
                     h('div', { className: 'xsyx-task-label' }, task.label),
-                    h('div', { className: 'xsyx-task-meta' }, '用时 ' + fmtDuration(task.durationMs) + ' · 调用工具 ' + task.tools + ' 次')
+                    h('div', { className: 'xsyx-task-meta' }, '用时 ' + fmtDuration(task.durationMs) + ' · 调用工具 ' + task.tools + ' 次 · 基础 ' + fmtNum(task.base))
                   ),
                   h('div', { className: 'xsyx-task-xp' },
                     h('span', { className: 'xsyx-task-xp-main' }, '+' + fmtNum(task.xp)),
-                    h('span', { className: 'xsyx-task-xp-tag' }, '×2')
+                    h('span', { className: 'xsyx-task-xp-tag' }, '加成 +' + fmtNum(task.bonus) + ' · ×2')
                   )
                 )))
           ),
@@ -594,15 +797,15 @@ window.__ModuleLoader__.load({
       const colStyle = { gridTemplateColumns: 'repeat(' + cal.weeks + ', var(--cell))' }
       return h(React.Fragment, null,
         h('div', { className: 'xsyx-stats' },
-          h(StatCard, { icon: '年', label: cal.year.year + ' 年修为', value: fmtNum(cal.year.xp) }),
+          h(StatCard, { icon: '年', label: cal.year.year + ' 年修为', value: fmtNum(cal.year.xp), sub: '基础 ' + fmtNum(cal.year.base) + ' · 加成 +' + fmtNum(cal.year.bonus) }),
           h(StatCard, { icon: '修', label: '本年修炼天数', value: fmtNum(cal.year.activeDays), unit: '天' }),
           h(StatCard, { icon: '续', label: '当前连续', value: fmtNum(cal.streak.current), unit: '天', sub: '最长 ' + cal.streak.best + ' 天' }),
-          h(StatCard, { icon: '今', label: '今日修为', value: fmtNum(snap.today.xp), sub: '打坐 ' + fmtNum(snap.today.idle) + ' · 历练 ' + fmtNum(snap.today.task) + ' · 奇遇 ' + fmtNum(snap.today.event) })
+          h(StatCard, { icon: '今', label: '今日修为', value: fmtNum(snap.today.xp), sub: '基础 ' + fmtNum(snap.today.base) + ' · 加成 +' + fmtNum(snap.today.bonus) })
         ),
         h('section', { className: 'xsyx-card xsyx-cal-card' },
           h('div', { className: 'xsyx-card-head' },
             h('h2', { className: 'xsyx-h2' }, '修仙日历'),
-            h('span', { className: 'xsyx-hint' }, '近一年 · 点格子看当日明细')
+            h('span', { className: 'xsyx-hint' }, '近一年 · 颜色只按基础修为 · 点格子看明细')
           ),
           h('div', { className: 'xsyx-cal' },
             h('div', { className: 'xsyx-cal-scroll' },
@@ -622,8 +825,8 @@ window.__ModuleLoader__.load({
                       key: d.date,
                       type: 'button',
                       className: 'xsyx-cal-cell lv' + d.level + (d.date === cal.today ? ' is-today' : '') + (d.date === selected ? ' is-sel' : ''),
-                      title: cnDate(d.date) + ' · 修为 ' + fmtNum(d.xp),
-                      'aria-label': cnDate(d.date) + weekdayOf(d.date) + '，修为 ' + d.xp + (d.date === selected ? '，已选中' : ''),
+                      title: cnDate(d.date) + ' · 基础修为 ' + fmtNum(d.base) + (d.bonus > 0 ? ' · 加成 +' + fmtNum(d.bonus) : ''),
+                      'aria-label': cnDate(d.date) + weekdayOf(d.date) + '，基础修为 ' + d.base + (d.bonus > 0 ? '，加成修为 ' + d.bonus : '') + (d.date === selected ? '，已选中' : ''),
                       'aria-pressed': d.date === selected,
                       onClick: () => setSelected(d.date),
                     }))
@@ -632,7 +835,7 @@ window.__ModuleLoader__.load({
               )
             ),
             h('div', { className: 'xsyx-cal-foot' },
-              h('span', { className: 'xsyx-hint' }, '颜色越深，表示当天获得的修为越多'),
+              h('span', { className: 'xsyx-hint' }, '颜色越深，表示当天获得的「基础修为」越多；加成经验不参与着色'),
               h('div', { className: 'xsyx-cal-legend', 'aria-hidden': 'true' },
                 h('span', null, '少'),
                 [0, 1, 2, 3, 4].map((lv) => h('span', { key: lv, className: 'xsyx-cal-cell lv' + lv })),
@@ -645,24 +848,29 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'xsyx-day-week' }, weekdayOf(day.date))
               ),
               h('div', { className: 'xsyx-day-xp' },
-                h('span', { className: 'xsyx-day-xp-label' }, '当日修为'),
+                h('span', { className: 'xsyx-day-xp-label' }, '当日修为合计'),
                 h('strong', null, '+' + fmtNum(day.xp))
               ),
               h('div', { className: 'xsyx-day-chips' },
+                h('span', { className: 'xsyx-day-chip' }, '基础修为 ', h('b', null, fmtNum(day.base))),
+                h('span', { className: 'xsyx-day-chip' }, '加成修为 ', h('b', null, '+' + fmtNum(day.bonus))),
                 h('span', { className: 'xsyx-day-chip' }, '打坐 ', h('b', null, fmtNum(day.idle))),
                 h('span', { className: 'xsyx-day-chip' }, '历练 ', h('b', null, fmtNum(day.task))),
                 h('span', { className: 'xsyx-day-chip' }, '奇遇 ', h('b', null, fmtNum(day.event))),
                 h('span', { className: 'xsyx-day-chip' }, '完成任务 ', h('b', null, fmtNum(day.tasks)), ' 次')
               ),
-              day.xp === 0 ? h('div', { className: 'xsyx-day-note' }, '这一天只摸了鱼，没有修炼记录。') : null
+              day.xp === 0
+                ? h('div', { className: 'xsyx-day-note' }, '这一天只摸了鱼，没有修炼记录。')
+                : (day.base === 0 ? h('div', { className: 'xsyx-day-note' }, '当天只有加成经验，不计入日历颜色。') : null)
             )
           )
         )
       )
     }
 
-    function AlgorithmCard({ consts }) {
+    function AlgorithmCard({ consts, bonusRate }) {
       const c = consts
+      const rate = bonusRate || 0
       return h('section', { className: 'xsyx-card xsyx-algo' },
         h('div', { className: 'xsyx-card-head' }, h('h2', { className: 'xsyx-h2' }, '机缘算法')),
         h('ol', { className: 'xsyx-algo-list' },
@@ -674,7 +882,7 @@ window.__ModuleLoader__.load({
           h('li', null,
             h('b', null, '境界倍率 M'),
             h('span', { className: 'xsyx-formula' }, 'M = 1 + ' + c.realmFactor + ' × 境界序号'),
-            '序号从 0（凡人）起算，共 12 境。'
+            '序号 0 = 炼气期，11 = 混元境；每境 9 层，共 108 级。九层圆满后须突破成功才能进入下一境。'
           ),
           h('li', null,
             h('b', null, '机缘系数 K'),
@@ -684,12 +892,12 @@ window.__ModuleLoader__.load({
           h('li', null,
             h('b', null, '动态区间 [lo, hi]'),
             h('span', { className: 'xsyx-formula' }, 'C = B × M × K；lo = round(' + c.spreadLo + 'C)，hi = round(' + c.spreadHi + 'C)'),
-            '本次奇遇的修为 = 在 [lo, hi] 内均匀随机取一个整数。'
+            '区间内均匀随机取一个整数 C = 该次奇遇的「基础修为」。实际入账 = round(C × (1 + 当前加成 ' + pctRate(rate) + '))，多出来的部分记为加成修为。'
           ),
           h('li', null,
             h('b', null, '任务历练'),
             h('span', { className: 'xsyx-formula' }, '基数 = clamp(round(8 + 秒数 ÷ 10 + 1.5 × 工具数), ' + c.taskXpMin + ', ' + c.taskXpMax + ')'),
-            '实际结算 = 基数 × 2；任务执行期间每 ' + seconds(c.tickMs) + ' 秒的打坐收益同样 ×2。奇遇奖励是额外机缘，不再叠加倍率。'
+            '基础修为 = 基数 × 2，实际结算再乘 (1 + 当前加成 ' + pctRate(rate) + ')，多出来的是加成修为。任务执行期间，每 ' + seconds(c.tickMs) + ' 秒的基础打坐收益同样 ×2 并享受加成；奇遇不参与双倍。'
           )
         ),
         h('div', { className: 'xsyx-algo-note' }, '奇遇在任务正常完成时判定：有 ' + Math.round(c.triggerChance * 100) + '% 概率降临；连续 ' + c.pity + ' 次未降临，则下一次必定降临。')
@@ -698,11 +906,12 @@ window.__ModuleLoader__.load({
 
     function EventsTab({ snap }) {
       const events = snap.events || []
+      const rate = (snap.setup && snap.setup.bonusRate) || 0
       return h('div', { className: 'xsyx-events-layout' },
         h('section', { className: 'xsyx-card xsyx-events-card' },
           h('div', { className: 'xsyx-card-head' },
             h('h2', { className: 'xsyx-h2' }, '奇遇簿'),
-            h('span', { className: 'xsyx-hint' }, '共 ' + fmtNum(snap.totals.events) + ' 次 · 最新在前')
+            h('span', { className: 'xsyx-hint' }, '共 ' + fmtNum(snap.totals.events) + ' 次 · 最新在前 · 来自任务的奇遇享受 +' + pctRate(rate) + ' 加成')
           ),
           events.length === 0
             ? h(EmptyState, { glyph: '缘', title: '机缘未到', text: '完成任务时奇遇会自己找上门来。先把眼前的事做好，剩下的交给天意。' })
@@ -714,15 +923,19 @@ window.__ModuleLoader__.load({
                     h('span', { className: 'xsyx-event-when' }, fmtWhen(ev.at, snap.now))
                   ),
                   h('p', { className: 'xsyx-event-text' }, ev.text),
-                  h('div', { className: 'xsyx-event-src' }, '来自任务：' + ev.source + ' · 基数 ' + ev.base + ' × 倍率 ' + ev.realmMul + ' × 机缘 ' + ev.luck)
+                  h('div', { className: 'xsyx-event-src' },
+                    '来自任务：' + ev.source + ' · 区间 ' + ev.lo + ' ~ ' + ev.hi + ' 取 ' + ev.reward +
+                    (ev.kind === 'fated' ? ' · 必出机缘' : '') +
+                    (ev.bonus > 0 ? ' · 加成 +' + ev.bonus : '')
+                  )
                 ),
                 h('div', { className: 'xsyx-event-reward' },
-                  h('span', { className: 'xsyx-event-amount' }, '+' + fmtNum(ev.reward)),
-                  h('span', { className: 'xsyx-event-range' }, '区间 ' + ev.lo + ' ~ ' + ev.hi)
+                  h('span', { className: 'xsyx-event-amount' }, '+' + fmtNum(ev.xp)),
+                  h('span', { className: 'xsyx-event-range' }, '基础 ' + fmtNum(ev.reward) + ' + 加成 ' + fmtNum(ev.bonus))
                 )
               )))
         ),
-        h(AlgorithmCard, { consts: snap.consts })
+        h(AlgorithmCard, { consts: snap.consts, bonusRate: rate })
       )
     }
 
@@ -736,10 +949,14 @@ window.__ModuleLoader__.load({
           h('p', { className: 'xsyx-modal-text' }, event.text),
           h('div', { className: 'xsyx-modal-reward' },
             h('span', { className: 'xsyx-modal-plus' }, '+'),
-            h('span', { className: 'xsyx-modal-num' }, fmtNum(event.reward)),
+            h('span', { className: 'xsyx-modal-num' }, fmtNum(event.xp)),
             h('span', { className: 'xsyx-modal-unit' }, '修为')
           ),
-          h('div', { className: 'xsyx-modal-range' }, '机缘区间 ' + event.lo + ' ~ ' + event.hi + ' · 本次取 ' + event.reward),
+          h('div', { className: 'xsyx-modal-range' },
+            '机缘区间 ' + event.lo + ' ~ ' + event.hi + ' · 基础 ' + fmtNum(event.reward) +
+            (event.bonus > 0 ? ' · 加成 +' + fmtNum(event.bonus) : '') +
+            (event.kind === 'fated' ? ' · 连续未遇，此次必出' : '')
+          ),
           h('div', { className: 'xsyx-modal-source' }, '来自任务：', h('span', null, event.source)),
           error ? h('div', { className: 'xsyx-modal-error', role: 'alert' }, error) : null,
           h('button', {
@@ -751,11 +968,234 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function StatsTab({ snap }) {
+      const t = snap.today
+      const totals = snap.totals
+      const s = snap.setup
+      const bd = (s && s.breakdown) || { location: 0, talent: 0 }
+      const rate = (s && s.bonusRate) || 0
+      const baseShare = totals.xp > 0 ? Math.round((totals.base / totals.xp) * 100) : 0
+      const bonusShare = totals.xp > 0 ? 100 - baseShare : 0
+      const sources = [
+        { name: '打坐吐纳', glyph: '坐', today: t.idle, total: totals.idle, note: '每跳基础 ' + snap.perTick + '，任务中 ×2' },
+        { name: '任务历练', glyph: '炼', today: t.task, total: totals.task, note: '基础 = 历练基数 × 2' },
+        { name: '随机奇遇', glyph: '缘', today: t.event, total: totals.event, note: '基础 = 区间内随机值' },
+      ]
+      const rules = [
+        '日历颜色只按「基础经验」着色，加成经验不参与着色。',
+        '基础经验 = 打坐每跳的原始修为（任务中 ×2）+ 历练基数 × 2 + 奇遇区间随机取出的那个数。',
+        '加成经验 = 实际入账 − 基础经验，包含任务双倍多出来的部分，以及天赋与地点的加成。',
+        '每次入账时就把基础与加成分开记账，历史统计不因后续突破失败而回冲。',
+        '九层圆满、尚未突破时修为封顶不再增长；突破成功后会从下一境的开头重新累积。',
+      ]
+      return h('div', { className: 'xsyx-stats-page' },
+        h('div', { className: 'xsyx-stats-grid' },
+          h('section', { className: 'xsyx-card xsyx-big xsyx-big-base' },
+            h('div', { className: 'xsyx-eyebrow' }, '基础经验'),
+            h('div', { className: 'xsyx-big-value' }, fmtNum(totals.base), h('small', null, ' 累计')),
+            h('div', { className: 'xsyx-big-sub' }, '今日 +' + fmtNum(t.base)),
+            h('p', { className: 'xsyx-big-note' }, '打坐每跳、任务历练、奇遇随机值本身。日历颜色只认它。')
+          ),
+          h('section', { className: 'xsyx-card xsyx-big xsyx-big-bonus' },
+            h('div', { className: 'xsyx-eyebrow' }, '加成经验'),
+            h('div', { className: 'xsyx-big-value is-bonus' }, '+', fmtNum(totals.bonus), h('small', null, ' 累计')),
+            h('div', { className: 'xsyx-big-sub' }, '今日 +' + fmtNum(t.bonus)),
+            h('p', { className: 'xsyx-big-note' }, '入账 − 基础。含任务双倍多出来的部分，以及天赋与地点的加成。')
+          )
+        ),
+        h('section', { className: 'xsyx-card xsyx-stats-card' },
+          h('div', { className: 'xsyx-card-head' },
+            h('h2', { className: 'xsyx-h2' }, '修为构成'),
+            h('span', { className: 'xsyx-hint' }, '基础 ' + baseShare + '% · 加成 ' + bonusShare + '%')
+          ),
+          h('div', { className: 'xsyx-split', role: 'img', 'aria-label': '基础经验占 ' + baseShare + '%，加成经验占 ' + bonusShare + '%' },
+            h('div', { className: 'xsyx-split-base', style: { width: baseShare + '%' } }),
+            h('div', { className: 'xsyx-split-bonus', style: { width: bonusShare + '%' } })
+          ),
+          h('div', { className: 'xsyx-legend-row' },
+            h('span', null, h('i', { className: 'xsyx-dot is-base' }), '基础 ' + fmtNum(totals.base)),
+            h('span', null, h('i', { className: 'xsyx-dot is-bonus' }), '加成 ' + fmtNum(totals.bonus)),
+            h('span', null, '合计 ' + fmtNum(totals.xp))
+          )
+        ),
+        h('div', { className: 'xsyx-cols' },
+          h('section', { className: 'xsyx-card xsyx-stats-card' },
+            h('div', { className: 'xsyx-card-head' }, h('h2', { className: 'xsyx-h2' }, '按来源'), h('span', { className: 'xsyx-hint' }, '含加成 · 今日 / 累计')),
+            h('table', { className: 'xsyx-table' },
+              h('thead', null, h('tr', null, h('th', null, '来源'), h('th', null, '今日'), h('th', null, '累计'))),
+              h('tbody', null,
+                sources.map((src) => h('tr', { key: src.name },
+                  h('td', null,
+                    h('div', null, src.glyph + ' · ' + src.name),
+                    h('div', { className: 'xsyx-field-note' }, src.note)
+                  ),
+                  h('td', { className: 'xsyx-table-num' }, '+' + fmtNum(src.today)),
+                  h('td', { className: 'xsyx-table-num' }, '+' + fmtNum(src.total))
+                )),
+                h('tr', { className: 'xsyx-table-total' },
+                  h('td', null, '合计（基础 + 加成）'),
+                  h('td', { className: 'xsyx-table-num' }, '+' + fmtNum(t.xp)),
+                  h('td', { className: 'xsyx-table-num' }, '+' + fmtNum(totals.xp))
+                )
+              )
+            )
+          ),
+          h('section', { className: 'xsyx-card xsyx-stats-card' },
+            h('div', { className: 'xsyx-card-head' }, h('h2', { className: 'xsyx-h2' }, '当前加成'), h('span', { className: 'xsyx-hint' }, '合计 +' + pctRate(rate))),
+            h('ul', { className: 'xsyx-bonus-list' },
+              h('li', null, h('span', null, '天赋 · ' + (s.talent ? s.talent.name + '（' + s.talent.grade + '）' : '—')), h('b', null, pctRate(bd.talent))),
+              h('li', null, h('span', null, '地点 · ' + (s.location ? s.location.name : '—')), h('b', null, pctRate(bd.location))),
+              h('li', { className: 'is-total' }, h('span', null, '加成合计'), h('b', null, pctRate(rate)))
+            ),
+            h('div', { className: 'xsyx-split-note' },
+              '打坐每跳：基础 ' + snap.perTick + ' → 实际 +' + fmtTick(snap.perTickTotal) +
+              (snap.activeTasks > 0 ? '（任务中，基础已 ×2）' : '') +
+              '；任务历练与奇遇同理，按「基础 ×（1 + 加成合计）」入账。'
+            ),
+            h('div', { className: 'xsyx-rule-list' },
+              h('div', { className: 'xsyx-eyebrow' }, '口径说明'),
+              h('ul', null, rules.map((rule, i) => h('li', { key: i }, rule)))
+            )
+          )
+        )
+      )
+    }
+
+    function SetupPage({ snap, onSetup, busy, error }) {
+      const options = snap.options || { locations: [], talents: [] }
+      const [name, setName] = useState('')
+      const [locationId, setLocationId] = useState('')
+      const [talentId, setTalentId] = useState(() => {
+        const picked = pickTalent(options.talents || [])
+        return picked ? picked.id : ''
+      })
+      const [localError, setLocalError] = useState(null)
+      const loc = (options.locations || []).find((l) => l.id === locationId) || null
+      const talent = (options.talents || []).find((t) => t.id === talentId) || null
+      const locBonus = loc ? loc.bonus : 0
+      const talBonus = talent ? talent.bonus : 0
+      const totalRate = locBonus + talBonus
+      const trimmed = String(name || '').trim()
+      const charCount = Array.from(trimmed).length
+
+      const submit = (e) => {
+        if (e && e.preventDefault) e.preventDefault()
+        if (charCount < 1 || charCount > 12) {
+          setLocalError('道号要 1–12 个字，别太长，也别空着。')
+          return
+        }
+        if (!locationId) {
+          setLocalError('先挑一处修炼地点，再定道号。')
+          return
+        }
+        if (!talentId) {
+          setLocalError('天赋还没抽出来，点「再掷一次」试试。')
+          return
+        }
+        setLocalError(null)
+        if (typeof onSetup === 'function') onSetup({ name: trimmed, locationId, talentId })
+      }
+
+      const shownError = localError || error
+
+      return h('div', { className: 'xsyx-setup-page' },
+        h('section', { className: 'xsyx-setup-banner', 'aria-label': '入道画卷' },
+          h(Scene),
+          h('div', { className: 'xsyx-hero-top' },
+            h('span', { className: 'xsyx-chip' }, '启 · 入道设定'),
+            h('span', { className: 'xsyx-chip' }, 'Harness 在，修行就在')
+          ),
+          h('div', { className: 'xsyx-hero-caption', 'aria-hidden': 'true' }, '先把心定下来，再开始修行')
+        ),
+        h('form', { className: 'xsyx-card xsyx-setup', onSubmit: submit, noValidate: true },
+          h('div', { className: 'xsyx-setup-grid' },
+            h('div', { className: 'xsyx-setup-col' },
+              h('div', { className: 'xsyx-field' },
+                h('div', { className: 'xsyx-field-head' },
+                  h('label', { className: 'xsyx-field-title', htmlFor: 'xsyx-name' }, '道号'),
+                  h('span', { className: 'xsyx-field-note' }, charCount + ' / 12 字')
+                ),
+                h('input', {
+                  id: 'xsyx-name', className: 'xsyx-input', type: 'text', value: name,
+                  maxLength: 12, placeholder: '给自己的道号起个名字', autoComplete: 'off',
+                  onChange: (e) => { setName(e.target.value); if (localError) setLocalError(null) },
+                  autoFocus: true,
+                }),
+                h('div', { className: 'xsyx-field-note' }, '1–12 个字；开局后道号不可更改。')
+              ),
+              h('div', { className: 'xsyx-field' },
+                h('div', { className: 'xsyx-field-head' },
+                  h('span', { className: 'xsyx-field-title' }, '修炼地点'),
+                  h('span', { className: 'xsyx-field-note' }, '地点不同，修为加成不同')
+                ),
+                h('div', { className: 'xsyx-locs', role: 'group', 'aria-label': '修炼地点' },
+                  (options.locations || []).map((l) => h('button', {
+                    key: l.id, type: 'button', className: 'xsyx-opt',
+                    'aria-pressed': locationId === l.id,
+                    onClick: () => { setLocationId(l.id); if (localError) setLocalError(null) },
+                  },
+                    h('span', { className: 'xsyx-opt-top' },
+                      h('span', { className: 'xsyx-opt-glyph', 'aria-hidden': 'true' }, l.glyph),
+                      h('span', { className: 'xsyx-opt-name' }, l.name),
+                      h('span', { className: 'xsyx-opt-bonus' }, l.bonus > 0 ? pctRate(l.bonus) : '无加成')
+                    ),
+                    h('span', { className: 'xsyx-opt-desc' }, l.desc)
+                  ))
+                )
+              )
+            ),
+            h('div', { className: 'xsyx-setup-col' },
+              h('div', { className: 'xsyx-field' },
+                h('div', { className: 'xsyx-field-head' },
+                  h('span', { className: 'xsyx-field-title' }, '随机天赋'),
+                  h('button', {
+                    type: 'button', className: 'xsyx-ghost',
+                    onClick: () => {
+                      const next = pickTalent(options.talents || [], talentId)
+                      if (next) setTalentId(next.id)
+                    },
+                  }, '再掷一次')
+                ),
+                h('div', { className: 'xsyx-talent', 'aria-live': 'polite' },
+                  talent ? h(React.Fragment, null,
+                    h('span', { className: 'xsyx-talent-glyph', 'aria-hidden': 'true' }, talent.glyph),
+                    h('div', { className: 'xsyx-talent-body' },
+                      h('div', { className: 'xsyx-talent-top' },
+                        h('span', { className: 'xsyx-talent-name' }, talent.name),
+                        h('span', { className: 'xsyx-grade ' + gradeClass(talent.grade) }, talent.grade),
+                        h('span', { className: 'xsyx-talent-bonus' }, talent.bonus > 0 ? '修为 ' + pctRate(talent.bonus) : '平平无奇')
+                      ),
+                      h('div', { className: 'xsyx-talent-desc' }, talent.desc)
+                    )
+                  ) : h('div', { className: 'xsyx-talent-desc' }, '正在抽天赋…')
+                ),
+                h('div', { className: 'xsyx-field-note' }, '天赋按品阶权重随机抽取；不喜欢可以重掷，直到选定为止。')
+              ),
+              h('div', { className: 'xsyx-eyebrow' }, '开局预览'),
+              h('div', { className: 'xsyx-setup-summary' },
+                h('span', { className: 'xsyx-sum-chip' }, '地点加成 ', h('b', null, loc ? pctRate(locBonus) : '待定')),
+                h('span', { className: 'xsyx-sum-chip' }, '天赋加成 ', h('b', null, talent ? pctRate(talBonus) : '待定')),
+                h('span', { className: 'xsyx-sum-chip' }, '修为加成合计 ', h('b', null, pctRate(totalRate))),
+                h('span', { className: 'xsyx-sum-chip' }, '打坐每跳 ', h('b', null, '+' + fmtTick(1 * (1 + totalRate))))
+              )
+            )
+          ),
+          shownError ? h('div', { className: 'xsyx-setup-error', role: 'alert' }, shownError) : null,
+          h('button', { type: 'submit', className: 'xsyx-cta', disabled: busy === 'setup' }, busy === 'setup' ? '正在开启洞府…' : '开启修行'),
+          h('div', { className: 'xsyx-setup-foot' },
+            '开局后立即可用：Harness 开着就自动打坐；任务修为 ×2；任务完成时可能触发奇遇；所有加成按「基础 ×（1 + 加成合计）」计入修为，日历颜色只按基础修为着色。'
+          )
+        )
+      )
+    }
+
     /* ---------------- 主面板 ---------------- */
     function Panel() {
       const [snap, setSnap] = useState(null)
       const [tab, setTab] = useState('home')
       const [error, setError] = useState(null)
+      const [busy, setBusy] = useState(null)
+      const [breakMsg, setBreakMsg] = useState(null)
       const [actionError, setActionError] = useState(null)
       const [acking, setAcking] = useState(false)
 
@@ -798,6 +1238,44 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
+      const doSetup = useCallback(async (payload) => {
+        setBusy('setup')
+        setActionError(null)
+        try {
+          const data = await postJson(API_ACTION, { action: 'setup', name: payload.name, locationId: payload.locationId, talentId: payload.talentId })
+          if (data && data.ok && data.snapshot) {
+            setSnap(data.snapshot)
+            setTab('home')
+          } else {
+            setActionError('开局没成功，请再试一次')
+          }
+        } catch (e) {
+          setActionError('开局没成功：' + String((e && e.message) || e))
+        } finally {
+          setBusy(null)
+        }
+      }, [])
+
+      const doBreakthrough = useCallback(async () => {
+        setBusy('breakthrough')
+        try {
+          const data = await postJson(API_ACTION, { action: 'breakthrough' })
+          if (data && data.ok && data.snapshot) {
+            setSnap(data.snapshot)
+            const r = data.result || {}
+            setBreakMsg(r.success
+              ? { ok: true, text: '突破成功！已踏入' + r.to + '，此前瓶颈一朝而破。' }
+              : { ok: false, text: '突破失败，损失 ' + fmtNum(r.lost) + ' 修为。下次成功率提升至 ' + plainRate(r.nextChance || 0) + '。' })
+          } else {
+            setBreakMsg({ ok: false, text: '这一下没成功，再试一次。' })
+          }
+        } catch (e) {
+          setBreakMsg({ ok: false, text: '突破没成功：' + String((e && e.message) || e) })
+        } finally {
+          setBusy(null)
+        }
+      }, [])
+
       if (!snap) {
         return h('div', { className: 'xsyx-root' },
           h('style', null, CSS),
@@ -808,11 +1286,14 @@ window.__ModuleLoader__.load({
         )
       }
 
+      const s = snap.setup || {}
+      const ready = Boolean(s.done)
       const active = snap.activeTasks > 0
       const tabs = [
         { key: 'home', label: '洞府' },
         { key: 'calendar', label: '修仙日历' },
         { key: 'events', label: '奇遇簿', badge: snap.totals.pending },
+        { key: 'stats', label: '修为统计' },
       ]
       const pending = snap.pendingEvents && snap.pendingEvents.length > 0 ? snap.pendingEvents[0] : null
 
@@ -824,31 +1305,42 @@ window.__ModuleLoader__.load({
               h('div', { className: 'xsyx-seal', 'aria-hidden': 'true' }, '修'),
               h('div', null,
                 h('h1', { className: 'xsyx-title' }, '修身养性'),
-                h('p', { className: 'xsyx-sub' }, '洞府已开 · 摸鱼亦是修行')
+                h('p', { className: 'xsyx-sub' },
+                  ready
+                    ? ('道号「' + s.name + '」 · ' + (s.location ? s.location.name : '') + ' · ' + (s.talent ? s.talent.name : '') + ' · 摸鱼亦是修行')
+                    : '初入山门 · 先定道号、地点与天赋'
+                )
               )
             ),
             h('div', { className: 'xsyx-head-side' },
-              h('div', { className: 'xsyx-status' + (active ? ' is-active' : ''), role: 'status' },
+              ready ? h('div', { className: 'xsyx-status' + (active ? ' is-active' : ''), role: 'status' },
                 h('span', { className: 'xsyx-status-dot', 'aria-hidden': 'true' }),
                 active
                   ? '任务进行中 · 打坐收益 ×' + Math.round(snap.perTick / Math.max(1, snap.consts.tickXp))
-                  : '打坐中 · 每 ' + seconds(snap.tickMs) + ' 秒 +' + snap.perTick + ' 修为'
-              ),
+                  : '打坐中 · 每 ' + seconds(snap.tickMs) + ' 秒 +' + fmtTick(snap.perTickTotal) + ' 修为'
+              ) : null,
               error ? h('div', { className: 'xsyx-head-error', role: 'alert' }, '连接中断，正在重试…') : null
             )
           ),
-          h('nav', { className: 'xsyx-tabs', role: 'tablist', 'aria-label': '修身养性' },
+          ready ? h('nav', { className: 'xsyx-tabs', role: 'tablist', 'aria-label': '修身养性' },
             tabs.map((t) => h('button', {
               key: t.key, type: 'button', role: 'tab', className: 'xsyx-tab',
               'aria-selected': tab === t.key, onClick: () => setTab(t.key),
             }, t.label, t.badge > 0 ? h('span', { className: 'xsyx-tab-badge', 'aria-label': t.badge + ' 份待收机缘' }, t.badge > 9 ? '9+' : String(t.badge)) : null))
-          ),
-          h('main', null,
-            tab === 'home' ? h(HomeTab, { snap }) : null,
-            tab === 'calendar' ? h(CalendarTab, { snap: snap }) : null,
-            tab === 'events' ? h(EventsTab, { snap: snap }) : null
-          ),
-          h('div', { className: 'xsyx-foot' }, '自动存档 · 每 ' + seconds(snap.consts.tickMs) + ' 秒自动积累修为')
+          ) : null,
+          ready
+            ? h('main', null,
+                tab === 'home' ? h(HomeTab, { snap: snap, onBreakthrough: doBreakthrough, busy: busy, breakMsg: breakMsg }) : null,
+                tab === 'calendar' ? h(CalendarTab, { snap: snap }) : null,
+                tab === 'events' ? h(EventsTab, { snap: snap }) : null,
+                tab === 'stats' ? h(StatsTab, { snap: snap }) : null
+              )
+            : h('main', null, h(SetupPage, { snap: snap, onSetup: doSetup, busy: busy, error: actionError })),
+          h('div', { className: 'xsyx-foot' },
+            ready
+              ? ('自动存档 · 每 ' + seconds(snap.tickMs) + ' 秒自动积累修为 · 加成合计 ' + pctRate(snap.bonusRate || 0))
+              : '自动存档 · 道号、地点、天赋在开局时只定一次'
+          )
         ),
         pending ? h(EventModal, {
           key: pending.id, event: pending, pendingCount: snap.totals.pending,
