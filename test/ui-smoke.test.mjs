@@ -264,20 +264,25 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
       await r.settle()
     }
 
-    // 1. 入道设定页
+    // 1. 入道设定页：地点改为随机抽取，不再手选
     const setupText = text()
     assert.match(setupText, /入道设定/)
     assert.match(setupText, /道号/)
     assert.match(setupText, /随机天赋/)
-    assert.match(setupText, /开启修行/)
+    assert.match(setupText, /随机地点/)
+    assert.match(setupText, /再换一处/)
+    assert.match(setupText, /建立洞府/)
+    assert.doesNotMatch(setupText, /开启修行/)
+    assert.ok(/听雨洞|竹影小筑|灵泉谷|云海崖/.test(setupText), '地点卡应显示随机抽到的地点之一')
     assert.equal(find((n) => n.tag === 'nav'), undefined, '未开局时不应出现标签栏')
 
-    // 2. 填写道号、选地点、开局
+    // 2. 填写道号、建立洞府（地点用随机抽到的）
     const input = find((n) => n.tag === 'input')
     assert.ok(input && input.props.id === 'xsyx-name')
     input.props.onChange({ target: { value: '小蓝' } })
     await r.settle()
-    await clickButton('云海崖')
+    await clickButton('再换一处')
+    assert.ok(/听雨洞|竹影小筑|灵泉谷|云海崖/.test(text()), '重掷后地点仍应是四处之一')
     const form = find((n) => n.tag === 'form')
     assert.ok(form && typeof form.props.onSubmit === 'function')
     form.props.onSubmit({ preventDefault() {} })
@@ -286,8 +291,19 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
     const after = text()
     assert.match(after, /洞府/)
     assert.match(after, /小蓝/)
-    assert.match(after, /云海崖/)
-    assert.match(after, /每 3 秒 \+/)
+    assert.match(after, /听雨洞|竹影小筑|灵泉谷|云海崖/)
+    assert.match(after, /未开始修炼 · 点右侧开始/, '建立洞府后不会自动开始修炼')
+    assert.match(after, /开始修炼/)
+    assert.doesNotMatch(after, /打坐中 · 每 3 秒/, '未开始修炼时不应显示打坐计时')
+    assert.match(after, /洞府经营/)
+    assert.match(after, /可用修为/)
+    assert.match(after, /升级 · 100 修为/)
+
+    // 2.1 点了「开始修炼」才进入打坐状态
+    await clickButton('开始修炼')
+    const runningText = text()
+    assert.match(runningText, /暂停修炼/)
+    assert.match(runningText, /打坐中 · 每 3 秒 \+/)
 
     // 3. 四个标签逐一渲染
     await clickButton('修为统计')

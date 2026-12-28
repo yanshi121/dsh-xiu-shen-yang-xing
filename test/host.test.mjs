@@ -33,7 +33,7 @@ async function callRoute(route, body) {
   return { status: res.status, data: await res.json() }
 }
 
-test('host：开局前不修炼、设置后开始；任务双倍与基础/加成入账、奇遇确认、存档恢复', async () => {
+test('host：开局前不修炼、设定后也不自动开始，点开始才计时；任务双倍与基础/加成入账、奇遇确认、存档恢复', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xsyx-host-'))
   const saveFile = path.join(dir, 'save.json')
   const { apply } = await import(indexUrl)
@@ -89,23 +89,39 @@ test('host：开局前不修炼、设置后开始；任务双倍与基础/加成
     assert.equal(ok.data.snapshot.setup.location.name, '听雨洞')
     assert.equal(ok.data.snapshot.setup.talent.name, '凡骨')
     assert.equal(ok.data.snapshot.bonusRate, 0)
+    assert.equal(ok.data.snapshot.running, false, '设定完成不应自动开始修炼')
+    assert.equal(ok.data.snapshot.wallet, 0)
     // 重复设置被拒绝
     const again = await callAction({ action: 'setup', name: '再来', locationId: 'yunhai', talentId: 'daoti' })
     assert.equal(again.status, 400)
 
-    // 设置后才开始：任务中打坐基础 ×2
+    // 设定完成后、点开始之前：即使任务在执行也不产生收益
     onEvent(session, { type: 'turn/start', seq: 5, data: {} })
     onEvent(session, { type: 'tool/call', seq: 6, data: { name: 'read' } })
     onEvent(session, { type: 'todo/write', seq: 7, data: { todos: [{ content: '写一个测试', status: 'in_progress' }] } })
+    await new Promise((r) => setTimeout(r, 3400))
+    const idleBeforeStart = await callState()
+    assert.equal(idleBeforeStart.snapshot.running, false)
+    assert.equal(idleBeforeStart.snapshot.activeTasks, 1)
+    assert.equal(idleBeforeStart.snapshot.totals.idle, 0, '点开始之前不应累计打坐收益')
+    assert.equal(idleBeforeStart.snapshot.xp, 0)
+
+    // 点「开始修炼」：之后任务中打坐基础 ×2
+    const started = await callAction({ action: 'start' })
+    assert.equal(started.status, 200)
+    assert.equal(started.data.ok, true)
+    assert.equal(started.data.snapshot.running, true)
     // 宿主每 500ms 检查一次、每 3 秒记一跳：等 3.9 秒以确保至少结算一跳
     await new Promise((r) => setTimeout(r, 3900))
     const running = await callState()
+    assert.equal(running.snapshot.running, true)
     assert.equal(running.snapshot.activeTasks, 1)
     assert.equal(running.snapshot.perTick, 2)
-    assert.ok(running.snapshot.totals.idle >= 2, '设置后任务中打坐应有收益')
+    assert.ok(running.snapshot.totals.idle >= 2, '开始后任务中打坐应有收益')
     assert.equal(running.snapshot.totals.idle % 2, 0)
     assert.equal(running.snapshot.totals.base, running.snapshot.totals.idle)
     assert.equal(running.snapshot.totals.bonus, 0)
+    assert.equal(running.snapshot.wallet, running.snapshot.xp, '入账等额计入可用修为')
 
     onEvent(session, { type: 'turn/end', seq: 8, data: { reason: { kind: 'completed' } } })
     const done = await callState()
@@ -121,8 +137,28 @@ test('host：开局前不修炼、设置后开始；任务双倍与基础/加成
     assert.equal(snap.today.base + snap.today.bonus, snap.today.xp)
     assert.ok(fs.existsSync(saveFile), '应有存档落盘')
     const saved = JSON.parse(fs.readFileSync(saveFile, 'utf8'))
-    assert.equal(saved.version, 2)
+    assert.equal(saved.version, 3)
     assert.equal(saved.setup.name, '测试道友')
+    assert.equal(saved.running, true)
+    assert.equal(saved.setup.locationLevel, 1)
+    assert.equal(saved.setup.talentLevel, 1)
+
+    // 暂停修炼：返回暂停后的快照；重复暂停幂等
+    const paused = await callAction({ action: 'pause' })
+    assert.equal(paused.status, 200)
+    assert.equal(paused.data.ok, true)
+    assert.equal(paused.data.snapshot.running, false)
+    const pausedXp = paused.data.snapshot.xp
+    const pausedAgain = await callAction({ action: 'pause' })
+    assert.equal(pausedAgain.status, 200)
+    assert.equal(pausedAgain.data.snapshot.xp, pausedXp)
+    // 暂停期间完成任务：不结算历练、不触发奇遇
+    onEvent(session, { type: 'turn/start', seq: 11, data: {} })
+    onEvent(session, { type: 'turn/end', seq: 12, data: { reason: { kind: 'completed' } } })
+    const afterPaused = await callState()
+    assert.equal(afterPaused.snapshot.totals.tasks, 1, '暂停修炼时完成的任务不结算')
+    assert.equal(afterPaused.snapshot.xp, pausedXp)
+    assert.equal(afterPaused.snapshot.running, false)
 
     // 未完成任务不结算
     onEvent(session, { type: 'turn/start', seq: 9, data: {} })
@@ -160,6 +196,7 @@ test('host：开局前不修炼、设置后开始；任务双倍与基础/加成
     const restored = await callRoute(second.routes.find((r) => r.path.endsWith('/state')))
     assert.equal(restored.data.snapshot.setup.done, true)
     assert.equal(restored.data.snapshot.setup.name, '测试道友')
+    assert.equal(restored.data.snapshot.running, false, '重启后不自动开始修炼')
     assert.ok(restored.data.snapshot.xp >= totalXp, '重启后应保留原有修为')
     assert.equal(restored.data.snapshot.totals.tasks, 1)
     for (const c of [...second.cleanups, ...cleanups]) { try { await c() } catch {} }
@@ -231,6 +268,99 @@ test('host：九层圆满后可通过突破路由尝试晋级（成功或失败�
     const persisted = JSON.parse(fs.readFileSync(saveFile, 'utf8'))
     assert.equal(persisted.breakthrough.attempts, 1)
     assert.equal(persisted.xp, snap.xp)
+  } finally {
+    for (const c of cleanups) { try { await c() } catch {} }
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('host：upgrade 路由花可用修为升级地点/天赋、只进加成修为、不扣境界修为与日历基础；余额不足返回 400', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xsyx-host-up-'))
+  const saveFile = path.join(dir, 'save.json')
+  const now = Date.now()
+  fs.writeFileSync(saveFile, JSON.stringify({
+    version: 3,
+    createdAt: now - 100000,
+    lastTickAt: now,
+    running: false,
+    setup: { name: '经营道友', locationId: 'tingyu', talentId: 'fangu', at: now - 100000, locationLevel: 1, talentLevel: 1 },
+    xp: 500,
+    wallet: 300,
+    idleCarry: 0,
+    breakthrough: { fails: 0, attempts: 0, success: 0 },
+    totalIdle: 500,
+    totalTask: 0,
+    totalEvent: 0,
+    totalBase: 500,
+    totalBonus: 0,
+    tasksCompleted: 0,
+    eventCount: 0,
+    eventSeq: 0,
+    missCount: 0,
+    daily: { '2026-12-28': { idle: 500, task: 0, event: 0, base: 500, bonus: 0, xp: 500, tasks: 0 } },
+    events: [],
+    recentTasks: [],
+  }), 'utf8')
+  const { apply } = await import(indexUrl)
+  const { ctx, routes, cleanups } = makeCtx()
+  apply(ctx, { saveFile })
+  try {
+    const stateRoute = routes.find((r) => r.path.endsWith('/state'))
+    const actionRoute = routes.find((r) => r.path.endsWith('/action'))
+    const before = (await callRoute(stateRoute)).data.snapshot
+    assert.equal(before.running, false)
+    assert.equal(before.wallet, 300)
+    assert.equal(before.xp, 500)
+    assert.equal(before.bonusRate, 0)
+
+    // 升级地点：扣 100 可用修为 → 余额 200，地点 +3%，天赋不变
+    const upLoc = await callRoute(actionRoute, { action: 'upgrade', kind: 'location' })
+    assert.equal(upLoc.status, 200)
+    assert.equal(upLoc.data.ok, true)
+    let snap = upLoc.data.snapshot
+    assert.equal(snap.wallet, 200)
+    assert.equal(snap.xp, 500, '升级不扣境界修为')
+    assert.equal(snap.setup.location.level, 2)
+    assert.equal(snap.setup.location.bonus, 0.03)
+    assert.equal(snap.setup.talent.level, 1)
+    assert.equal(snap.bonusRate, 0.03)
+    assert.ok(Math.abs(snap.perTickTotal - 1.03) < 1e-9)
+
+    // 升级天赋：扣 150 → 余额 50，天赋 +4%
+    const upTal = await callRoute(actionRoute, { action: 'upgrade', kind: 'talent' })
+    assert.equal(upTal.status, 200)
+    snap = upTal.data.snapshot
+    assert.equal(snap.wallet, 50)
+    assert.equal(snap.setup.talent.level, 2)
+    assert.equal(snap.setup.talent.bonus, 0.04)
+    assert.equal(snap.bonusRate, 0.07)
+
+    // 余额不足：400，不扣钱不升级
+    const poor = await callRoute(actionRoute, { action: 'upgrade', kind: 'location' })
+    assert.equal(poor.status, 400)
+    assert.equal(poor.data.ok, false)
+    assert.match(poor.data.error, /不足/)
+    assert.equal(poor.data.snapshot.setup.location.level, 2)
+    assert.equal(poor.data.snapshot.wallet, 50)
+    // 非法类型：400
+    const badKind = await callRoute(actionRoute, { action: 'upgrade', kind: 'nope' })
+    assert.equal(badKind.status, 400)
+    assert.equal(badKind.data.ok, false)
+
+    const persisted = JSON.parse(fs.readFileSync(saveFile, 'utf8'))
+    assert.equal(persisted.version, 3)
+    assert.equal(persisted.wallet, 50)
+    assert.equal(persisted.xp, 500)
+    assert.equal(persisted.setup.locationLevel, 2)
+    assert.equal(persisted.setup.talentLevel, 2)
+    // 历史基础修为与日历档位不受升级影响
+    assert.equal(persisted.totalBase, 500)
+    assert.equal(persisted.daily['2026-12-28'].base, 500)
+
+    // 开始修炼：任务中每跳 = 基础 2 × 1.07 = 2.14，加成逐跳进位
+    const started = await callRoute(actionRoute, { action: 'start' })
+    assert.equal(started.status, 200)
+    assert.equal(started.data.snapshot.running, true)
   } finally {
     for (const c of cleanups) { try { await c() } catch {} }
     fs.rmSync(dir, { recursive: true, force: true })

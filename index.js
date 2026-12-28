@@ -3,8 +3,9 @@
  *
  * 职责：
  *  - 存档：%DSH_HOME%/xiu-shen-yang-xing/save.json（可用环境变量 XSYX_SAVE_PATH 或 config.saveFile 覆盖）
- *  - 自动修炼：宿主在线即每 3 秒累积修为；插件重载/重新开启时补算离线收益（最多 8 小时）
- *  - 任务事件：监听 session/event，任务进行中打坐收益 ×2，回合正常完成时结算历练（×2）并可能触发奇遇
+ *  - 手动开关的修炼：读档后 running=false，用户点「开始修炼」后才每 3 秒累积修为；不补算离线收益，
+ *    插件重载 / 重新开启 Harness 后需重新点开始
+ *  - 任务事件：监听 session/event，任务进行中打坐收益 ×2，回合正常完成且修炼中时结算历练（×2）并可能触发奇遇
  *  - HTTP 路由：/api/xiu-shen-yang-xing/state 与 /action，供 Client 面板轮询与确认奇遇
  */
 import fs from 'node:fs'
@@ -17,8 +18,11 @@ import {
   completeSetup,
   createInitialState,
   normalizeState,
+  pauseMeditation,
   settleTask,
+  startMeditation,
   tickAccrual,
+  upgrade,
 } from './lib/game.js'
 
 const API_PREFIX = '/api/xiu-shen-yang-xing'
@@ -85,11 +89,10 @@ export function apply(ctx, config = {}) {
     return gained
   }
 
-  // 启动即结算离线收益（不享受任务加成），并落盘
+  // 启动不结算离线收益：读档后 running=false，必须由用户点「开始修炼」才开始计时。顺手落盘一次以完成旧档迁移。
   {
-    const now = Date.now()
-    if (tickAccrual(state, now, { taskActive: false }) > 0) persist()
-    else if (!fs.existsSync(file)) persist()
+    state.lastTickAt = Date.now()
+    persist()
   }
 
   ctx.effect(() => {
@@ -98,6 +101,7 @@ export function apply(ctx, config = {}) {
       clearInterval(timer)
       try {
         tick()
+        state.running = false
         persist()
       } catch (err) {
         console.error('[xiu-shen-yang-xing] 停用时保存失败：', err)
@@ -203,6 +207,23 @@ export function apply(ctx, config = {}) {
               if (!result.ok) return jsonResponse({ ok: false, error: result.message || result.error, snapshot: snapshot() }, 400)
               persist()
               return jsonResponse({ ok: true, snapshot: snapshot() })
+            }
+            if (body?.action === 'start') {
+              const result = startMeditation(state, { now: Date.now() })
+              if (!result.ok) return jsonResponse({ ok: false, error: result.message || result.error, snapshot: snapshot() }, 409)
+              persist()
+              return jsonResponse({ ok: true, result, snapshot: snapshot() })
+            }
+            if (body?.action === 'pause') {
+              const result = pauseMeditation(state, { now: Date.now(), taskActive: active.size > 0 })
+              persist()
+              return jsonResponse({ ok: true, result, snapshot: snapshot() })
+            }
+            if (body?.action === 'upgrade') {
+              const result = upgrade(state, body?.kind)
+              if (!result.ok) return jsonResponse({ ok: false, error: result.message || result.error, snapshot: snapshot() }, 400)
+              persist()
+              return jsonResponse({ ok: true, result, snapshot: snapshot() })
             }
             if (body?.action === 'breakthrough') {
               const result = attemptBreakthrough(state, { now: Date.now() })

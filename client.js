@@ -385,6 +385,41 @@ window.__ModuleLoader__.load({
 .xsyx-split-note { margin-top: 12px; font-size: 12px; color: var(--x-text-2); line-height: 1.7; }
 .xsyx-stats-card .xsyx-rule-list { margin-top: 14px; }
 .xsyx-field-head .xsyx-ghost { margin-top: 0; align-self: center; }
+
+/* ---- 开始/暂停开关与洞府经营 v0.3.0 ---- */
+.xsyx-run { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.xsyx-run-btn { appearance: none; font-family: var(--x-body); font-size: 13px; font-weight: 700; letter-spacing: 1px; border-radius: 999px; padding: 8px 18px; cursor: pointer; border: 1px solid transparent; color: #fbf5e9; background: #2f8f6b; box-shadow: 0 10px 18px -12px rgba(47,143,107,.9), inset 0 1px 0 rgba(255,255,255,.18); transition: transform .12s ease, filter .15s ease; white-space: nowrap; }
+.xsyx-run-btn:hover { filter: brightness(1.06); }
+.xsyx-run-btn:active { transform: translateY(1px); }
+.xsyx-run-btn:focus-visible { outline: 2px solid var(--x-text); outline-offset: 3px; }
+.xsyx-run-btn.is-pause { background: var(--x-card); color: var(--x-text); border-color: var(--x-hairline); box-shadow: none; }
+.xsyx-run-btn:disabled { opacity: .65; cursor: progress; }
+.xsyx-status.is-idle { color: var(--x-text-2); }
+.xsyx-status.is-idle .xsyx-status-dot { background: #9aa3a0; box-shadow: 0 0 0 4px color-mix(in srgb, #9aa3a0 18%, transparent); animation: none; }
+.xsyx-talent-loc { border-color: color-mix(in srgb, #2f8f6b 40%, var(--x-hairline)); background: linear-gradient(180deg, color-mix(in srgb, #2f8f6b 7%, var(--x-card)), var(--x-card)); }
+.xsyx-talent-loc .xsyx-talent-glyph { background: #2f8f6b; box-shadow: inset 0 0 0 2px rgba(255,255,255,.22), 0 10px 18px -12px rgba(47,143,107,.85); }
+.xsyx-up { margin-top: 12px; padding: 16px 20px 14px; }
+.xsyx-up-wallet { font-size: 12px; color: var(--x-text-2); white-space: nowrap; }
+.xsyx-up-wallet b { color: var(--x-gold-ink); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.xsyx-up-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.xsyx-up-row { display: flex; align-items: center; gap: 12px; padding: 12px 13px; border-radius: 14px; border: 1px solid var(--x-hairline); background: var(--x-bg); min-width: 0; flex-wrap: wrap; }
+.xsyx-talent-glyph.xsyx-up-glyph { width: 38px; height: 38px; font-size: 20px; border-radius: 9px; background: #b4453a; }
+.xsyx-talent-glyph.xsyx-up-glyph.is-loc { background: #2f8f6b; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22); }
+.xsyx-up-main { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 3px; }
+.xsyx-up-title { font-size: 13.5px; font-weight: 700; color: var(--x-text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.xsyx-up-lv { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; color: var(--x-jade-ink); background: var(--x-jade-soft); padding: 1px 8px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xsyx-up-line { font-size: 12.5px; color: var(--x-text-2); font-variant-numeric: tabular-nums; }
+.xsyx-up-line b { color: var(--x-gold-ink); font-weight: 700; }
+.xsyx-up-note { font-size: 11px; color: var(--x-text-2); line-height: 1.5; }
+.xsyx-up-btn { appearance: none; font-family: var(--x-body); font-size: 12.5px; font-weight: 700; letter-spacing: .5px; color: #fbf5e9; background: #2f8f6b; border: none; border-radius: 10px; padding: 8px 13px; cursor: pointer; white-space: nowrap; box-shadow: 0 8px 14px -10px rgba(47,143,107,.9); transition: filter .15s ease, transform .12s ease; }
+.xsyx-up-btn:hover { filter: brightness(1.06); }
+.xsyx-up-btn:active { transform: translateY(1px); }
+.xsyx-up-btn:focus-visible { outline: 2px solid var(--x-text); outline-offset: 2px; }
+.xsyx-up-btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; filter: saturate(.5); }
+.xsyx-up-note-wrap { margin-top: 10px; font-size: 11.5px; color: var(--x-text-2); line-height: 1.65; }
+.xsyx-up-error { margin-top: 8px; font-size: 12px; color: var(--dsw-alias-state-error-primary, #c0392b); }
+@media (max-width: 860px) { .xsyx-up-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .xsyx-up { padding: 14px 15px 12px; } .xsyx-head-side { width: 100%; align-items: flex-start; } .xsyx-run { justify-content: flex-start; } }
 `
 
     /* ---------------- 工具函数 ---------------- */
@@ -437,6 +472,16 @@ window.__ModuleLoader__.load({
         if (roll < 0) return pool[i]
       }
       return pool[pool.length - 1]
+    }
+    function pickLocation(locations, avoidId) {
+      const list = Array.isArray(locations) ? locations : []
+      if (list.length === 0) return null
+      let pool = list
+      if (avoidId && list.length > 1) {
+        const rest = list.filter((l) => l.id !== avoidId)
+        if (rest.length > 0) pool = rest
+      }
+      return pool[Math.floor(Math.random() * pool.length)]
     }
     function cnDate(key) {
       const parts = String(key).split('-').map(Number)
@@ -637,12 +682,14 @@ window.__ModuleLoader__.load({
 
     function Hero({ snap }) {
       const active = snap.activeTasks > 0
+      const running = Boolean(snap.running)
       const s = snap.setup
       const loc = s && s.location ? s.location : null
       const r = snap.realm
       const particles = [[12, '0s', 5], [26, '1.4s', 3], [44, '2.6s', 4], [58, '0.8s', 6], [72, '2.1s', 3], [84, '3.2s', 5], [36, '3.8s', 3]]
       const caption = (loc && SCENE_CAPTIONS[loc.id]) || '一呼一吸，皆是修为'
-      const chipText = active ? '任务中 · 双倍修炼' : (r.readyBreakthrough ? '九层圆满 · 待突破' : '吐纳中')
+      const chipText = !running ? '静修未启 · 待开始' : (active ? '任务中 · 双倍修炼' : (r.readyBreakthrough ? '九层圆满 · 待突破' : '吐纳中'))
+      const chipHot = running && (active || r.readyBreakthrough)
       return h('section', { className: 'xsyx-hero', 'aria-label': '洞府画卷' },
         h(Scene),
         h('div', { className: 'xsyx-particles', 'aria-hidden': 'true' },
@@ -653,7 +700,7 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'xsyx-hero-top' },
           h('span', { className: 'xsyx-chip' }, loc ? (loc.glyph + ' ' + loc.name + ' · ' + r.name) : r.name),
-          h('span', { className: 'xsyx-chip ' + ((active || r.readyBreakthrough) ? 'xsyx-chip-hot' : '') }, chipText)
+          h('span', { className: 'xsyx-chip' + (chipHot ? ' xsyx-chip-hot' : '') }, chipText)
         ),
         h('div', { className: 'xsyx-hero-caption', 'aria-hidden': 'true' }, caption)
       )
@@ -736,21 +783,60 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function HomeTab({ snap, onBreakthrough, busy, breakMsg }) {
+    function UpgradeCard({ snap, onUpgrade, busy, error }) {
+      const s = snap.setup
+      const wallet = Number(snap.wallet) || 0
+      const rows = [
+        { kind: 'location', label: '修炼地点', item: s.location },
+        { kind: 'talent', label: '天赋', item: s.talent },
+      ]
+      return h('section', { className: 'xsyx-card xsyx-up', 'aria-label': '洞府经营' },
+        h('div', { className: 'xsyx-card-head' },
+          h('h2', { className: 'xsyx-h2' }, '洞府经营'),
+          h('span', { className: 'xsyx-up-wallet' }, '可用修为', h('b', { className: 'xsyx-wallet' }, fmtNum(wallet)))
+        ),
+        h('div', { className: 'xsyx-up-grid' }, rows.map(({ kind, label, item }) => {
+          if (!item) return null
+          const maxed = item.nextBonus == null
+          const affordable = Boolean(item.canUpgrade)
+          return h('div', { key: kind, className: 'xsyx-up-row' },
+            h('span', { className: 'xsyx-talent-glyph xsyx-up-glyph' + (kind === 'location' ? ' is-loc' : ''), 'aria-hidden': 'true' }, item.glyph),
+            h('div', { className: 'xsyx-up-main' },
+              h('div', { className: 'xsyx-up-title' }, label + ' · ' + item.name,
+                h('span', { className: 'xsyx-up-lv' }, 'Lv.' + item.level + ' / ' + item.maxLevel)),
+              h('div', { className: 'xsyx-up-line' }, '当前加成 ', h('b', null, pctRate(item.bonus)),
+                maxed ? ' · 已满级' : (' → 下一级 ' + pctRate(item.nextBonus))),
+              h('div', { className: 'xsyx-up-note' }, '升级只增加加成修为，不改变日历颜色')
+            ),
+            h('button', {
+              type: 'button', className: 'xsyx-up-btn', disabled: !!busy || maxed || !affordable,
+              title: maxed ? '已满级' : (affordable ? '' : '可用修为不足'),
+              onClick: () => { if (typeof onUpgrade === 'function') onUpgrade(kind) },
+            }, maxed ? '已满级' : ('升级 · ' + fmtNum(item.upgradeCost) + ' 修为'))
+          )
+        })),
+        h('div', { className: 'xsyx-up-note-wrap' }, '每笔入账的修为都会同时计入「可用修为」。升级带来的额外收益只进加成修为，修仙日历仍按基础修为着色。'),
+        error ? h('div', { className: 'xsyx-up-error', role: 'alert' }, error) : null
+      )
+    }
+
+    function HomeTab({ snap, onBreakthrough, onUpgrade, busy, breakMsg, upgradeError }) {
       const t = snap.today
       const totals = snap.totals
       const c = snap.consts
       const s = snap.setup
       const tasks = snap.recentTasks || []
       const tips = [
-        ['自动修炼', '设定完成后，Harness 开着就在打坐：每 ' + seconds(c.tickMs) + ' 秒 +' + c.tickXp + ' 基础修为（任务中 ×2）；天赋与地点的加成另算，离线最多补 ' + hours(c.offlineCapMs) + ' 小时。'],
-        ['任务双倍', '任务执行期间打坐修为 ×2；任务完成结算的历练修为也 ×2；天赋与地点加成再作用于其上。'],
+        ['修炼开关', '完成入道设定后，点右上角「开始修炼」才会开始计时：每 ' + seconds(c.tickMs) + ' 秒 +' + c.tickXp + ' 基础修为（任务中 ×2）。关闭或重开 Harness 后需重新点开始；未开始修炼时不计收益，也不结算任务历练与奇遇。'],
+        ['任务双倍', '修炼中执行任务：打坐修为 ×2；任务完成结算的历练修为也 ×2；天赋与地点加成再作用于其上。未开始修炼时任务不结算。'],
         ['境界与突破', '共 ' + c.realms + ' 境 × ' + c.layers + ' 层 = ' + c.maxLevel + ' 级。每境九层圆满后会卡在瓶颈，必须突破成功才能进入下一境；成功率基础 ' + plainRate(c.breakthroughBase) + '、每重境 −' + plainRate(c.breakthroughStep) + '，失败损失本境 ' + plainRate(c.breakthroughLoss) + ' 修为，但下次成功率 +' + plainRate(c.breakthroughPity) + '。'],
         ['奇遇与日历', '完成任务有 ' + Math.round(c.triggerChance * 100) + '% 概率触发奇遇，修为在动态区间内随机取整，同样享受加成。修仙日历只按「基础修为」着色，加成修为不计入颜色，单独看「修为统计」。'],
+        ['洞府经营', '地点与天赋可用「可用修为」升级，最高 ' + c.upgradeMaxLevel + ' 级：地点每级 +' + plainRate(c.locationUpgradeStep) + '，天赋每级 +' + plainRate(c.talentUpgradeStep) + '。升级带来的收益全部计入加成修为，日历颜色仍只按基础修为着色。'],
       ]
       return h(React.Fragment, null,
         h(Hero, { snap }),
         h(RealmStrip, { snap, onBreakthrough, busy, message: breakMsg }),
+        h(UpgradeCard, { snap, onUpgrade, busy, error: upgradeError }),
         h('div', { className: 'xsyx-stats' },
           h(StatCard, { icon: '今', label: '今日修为', value: fmtNum(t.xp), sub: '基础 ' + fmtNum(t.base) + ' · 加成 +' + fmtNum(t.bonus) }),
           h(StatCard, { icon: '续', label: '连续修炼', value: fmtNum(snap.streak.current), unit: '天', sub: '最长 ' + snap.streak.best + ' 天' }),
@@ -789,7 +875,7 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'xsyx-tip-text' }, tip[1])
               )
             ))),
-            h('div', { className: 'xsyx-save-note' }, '洞府自动存档 · 关闭面板也会继续打坐')
+            h('div', { className: 'xsyx-save-note' }, '洞府自动存档 · 开始修炼后，关闭面板也会继续打坐（重开 Harness 需重新点开始）')
           )
         )
       )
@@ -1072,7 +1158,10 @@ window.__ModuleLoader__.load({
     function SetupPage({ snap, onSetup, busy, error }) {
       const options = snap.options || { locations: [], talents: [] }
       const [name, setName] = useState('')
-      const [locationId, setLocationId] = useState('')
+      const [locationId, setLocationId] = useState(() => {
+        const picked = pickLocation(options.locations || [])
+        return picked ? picked.id : ''
+      })
       const [talentId, setTalentId] = useState(() => {
         const picked = pickTalent(options.talents || [])
         return picked ? picked.id : ''
@@ -1093,7 +1182,7 @@ window.__ModuleLoader__.load({
           return
         }
         if (!locationId) {
-          setLocalError('先挑一处修炼地点，再定道号。')
+          setLocalError('地点还没抽出来，点「再换一处」试试。')
           return
         }
         if (!talentId) {
@@ -1133,23 +1222,29 @@ window.__ModuleLoader__.load({
               ),
               h('div', { className: 'xsyx-field' },
                 h('div', { className: 'xsyx-field-head' },
-                  h('span', { className: 'xsyx-field-title' }, '修炼地点'),
-                  h('span', { className: 'xsyx-field-note' }, '地点不同，修为加成不同')
+                  h('span', { className: 'xsyx-field-title' }, '随机地点'),
+                  h('button', {
+                    type: 'button', className: 'xsyx-ghost',
+                    onClick: () => {
+                      const next = pickLocation(options.locations || [], locationId)
+                      if (next) setLocationId(next.id)
+                    },
+                  }, '再换一处')
                 ),
-                h('div', { className: 'xsyx-locs', role: 'group', 'aria-label': '修炼地点' },
-                  (options.locations || []).map((l) => h('button', {
-                    key: l.id, type: 'button', className: 'xsyx-opt',
-                    'aria-pressed': locationId === l.id,
-                    onClick: () => { setLocationId(l.id); if (localError) setLocalError(null) },
-                  },
-                    h('span', { className: 'xsyx-opt-top' },
-                      h('span', { className: 'xsyx-opt-glyph', 'aria-hidden': 'true' }, l.glyph),
-                      h('span', { className: 'xsyx-opt-name' }, l.name),
-                      h('span', { className: 'xsyx-opt-bonus' }, l.bonus > 0 ? pctRate(l.bonus) : '无加成')
+                h('div', { className: 'xsyx-talent xsyx-talent-loc', 'aria-live': 'polite' },
+                  loc ? h(React.Fragment, null,
+                    h('span', { className: 'xsyx-talent-glyph', 'aria-hidden': 'true' }, loc.glyph),
+                    h('div', { className: 'xsyx-talent-body' },
+                      h('div', { className: 'xsyx-talent-top' },
+                        h('span', { className: 'xsyx-talent-name' }, loc.name),
+                        h('span', { className: 'xsyx-grade' }, '随机地点'),
+                        h('span', { className: 'xsyx-talent-bonus' }, loc.bonus > 0 ? '修为 ' + pctRate(loc.bonus) : '无加成')
+                      ),
+                      h('div', { className: 'xsyx-talent-desc' }, loc.desc)
                     ),
-                    h('span', { className: 'xsyx-opt-desc' }, l.desc)
-                  ))
-                )
+                  ) : h('div', { className: 'xsyx-talent-desc' }, '正在寻找洞府…')
+                ),
+                h('div', { className: 'xsyx-field-note' }, '地点同天赋一样随机抽取；不喜欢可以重掷，直到选定为止。')
               )
             ),
             h('div', { className: 'xsyx-setup-col' },
@@ -1189,9 +1284,9 @@ window.__ModuleLoader__.load({
             )
           ),
           shownError ? h('div', { className: 'xsyx-setup-error', role: 'alert' }, shownError) : null,
-          h('button', { type: 'submit', className: 'xsyx-cta', disabled: busy === 'setup' }, busy === 'setup' ? '正在开启洞府…' : '开启修行'),
+          h('button', { type: 'submit', className: 'xsyx-cta', disabled: busy === 'setup' }, busy === 'setup' ? '正在建立洞府…' : '建立洞府'),
           h('div', { className: 'xsyx-setup-foot' },
-            '开局后立即可用：Harness 开着就自动打坐；任务修为 ×2；任务完成时可能触发奇遇；所有加成按「基础 ×（1 + 加成合计）」计入修为，日历颜色只按基础修为着色。'
+            '建立洞府后需点右上角「开始修炼」才开始计时；修炼中任务修为 ×2、完成后可能触发奇遇；地点与天赋可花「可用修为」升级，升级只增加加成修为，日历颜色只看基础修为。'
           )
         )
       )
@@ -1205,6 +1300,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(null)
       const [breakMsg, setBreakMsg] = useState(null)
       const [actionError, setActionError] = useState(null)
+      const [upgradeError, setUpgradeError] = useState(null)
       const [acking, setAcking] = useState(false)
 
       useEffect(() => {
@@ -1285,6 +1381,35 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
+      const toggleMeditation = async () => {
+        const action = snap && snap.running ? 'pause' : 'start'
+        setBusy(action)
+        setActionError(null)
+        try {
+          const data = await postJson(API_ACTION, { action })
+          if (data && data.ok && data.snapshot) setSnap(data.snapshot)
+          else setActionError((data && data.error) || (action === 'start' ? '开始修炼没成功' : '暂停没成功'))
+        } catch (e) {
+          setActionError((action === 'start' ? '开始修炼没成功：' : '暂停没成功：') + String((e && e.message) || e))
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      const doUpgrade = async (kind) => {
+        setBusy('upgrade')
+        setUpgradeError(null)
+        try {
+          const data = await postJson(API_ACTION, { action: 'upgrade', kind })
+          if (data && data.ok && data.snapshot) setSnap(data.snapshot)
+          else setUpgradeError((data && data.error) || '升级没成功')
+        } catch (e) {
+          setUpgradeError('升级没成功：' + String((e && e.message) || e))
+        } finally {
+          setBusy(null)
+        }
+      }
+
       if (!snap) {
         return h('div', { className: 'xsyx-root' },
           h('style', null, CSS),
@@ -1322,11 +1447,20 @@ window.__ModuleLoader__.load({
               )
             ),
             h('div', { className: 'xsyx-head-side' },
-              ready ? h('div', { className: 'xsyx-status' + (active ? ' is-active' : ''), role: 'status' },
-                h('span', { className: 'xsyx-status-dot', 'aria-hidden': 'true' }),
-                active
-                  ? '任务进行中 · 打坐收益 ×' + Math.round(snap.perTick / Math.max(1, snap.consts.tickXp))
-                  : '打坐中 · 每 ' + seconds(snap.tickMs) + ' 秒 +' + fmtTick(snap.perTickTotal) + ' 修为'
+              ready ? h('div', { className: 'xsyx-run' },
+                h('div', { className: 'xsyx-status' + (snap.running ? (active ? ' is-active' : '') : ' is-idle'), role: 'status' },
+                  h('span', { className: 'xsyx-status-dot', 'aria-hidden': 'true' }),
+                  !snap.running
+                    ? '未开始修炼 · 点右侧开始'
+                    : active
+                      ? '任务进行中 · 打坐收益 ×' + Math.round(snap.perTick / Math.max(1, snap.consts.tickXp))
+                      : '打坐中 · 每 ' + seconds(snap.tickMs) + ' 秒 +' + fmtTick(snap.perTickTotal) + ' 修为'
+                ),
+                h('button', {
+                  type: 'button', className: 'xsyx-run-btn' + (snap.running ? ' is-pause' : ''),
+                  disabled: busy === 'start' || busy === 'pause',
+                  onClick: toggleMeditation,
+                }, busy === 'start' ? '开始中…' : busy === 'pause' ? '暂停中…' : (snap.running ? '暂停修炼' : '开始修炼'))
               ) : null,
               error ? h('div', { className: 'xsyx-head-error', role: 'alert' }, '连接中断，正在重试…') : null
             )
@@ -1339,7 +1473,7 @@ window.__ModuleLoader__.load({
           ) : null,
           ready
             ? h('main', null,
-                tab === 'home' ? h(HomeTab, { snap: snap, onBreakthrough: doBreakthrough, busy: busy, breakMsg: breakMsg }) : null,
+                tab === 'home' ? h(HomeTab, { snap: snap, onBreakthrough: doBreakthrough, onUpgrade: doUpgrade, busy: busy, breakMsg: breakMsg, upgradeError: upgradeError }) : null,
                 tab === 'calendar' ? h(CalendarTab, { snap: snap }) : null,
                 tab === 'events' ? h(EventsTab, { snap: snap }) : null,
                 tab === 'stats' ? h(StatsTab, { snap: snap }) : null
@@ -1347,8 +1481,8 @@ window.__ModuleLoader__.load({
             : h('main', null, h(SetupPage, { snap: snap, onSetup: doSetup, busy: busy, error: actionError })),
           h('div', { className: 'xsyx-foot' },
             ready
-              ? ('自动存档 · 每 ' + seconds(snap.tickMs) + ' 秒自动积累修为 · 加成合计 ' + pctRate(snap.bonusRate || 0))
-              : '自动存档 · 道号、地点、天赋在开局时只定一次'
+              ? ('自动存档 · ' + (snap.running ? '修炼中每 ' + seconds(snap.tickMs) + ' 秒积累修为' : '未开始修炼，点右上角「开始修炼」') + ' · 加成合计 ' + pctRate(snap.bonusRate || 0))
+              : '自动存档 · 道号、地点、天赋在建立洞府时只定一次'
           )
         ),
         pending ? h(EventModal, {

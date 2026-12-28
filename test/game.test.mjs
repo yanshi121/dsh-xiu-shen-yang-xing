@@ -10,6 +10,9 @@ import {
   MAX_XP,
   LOCATIONS,
   TALENTS,
+  UPGRADE_MAX_LEVEL,
+  LOCATION_UPGRADE_STEP,
+  TALENT_UPGRADE_STEP,
   ackEvent,
   attemptBreakthrough,
   bonusRateOf,
@@ -23,12 +26,19 @@ import {
   createInitialState,
   layerThresholds,
   localDate,
+  locationBonusAt,
   normalizeState,
+  pauseMeditation,
+  rollLocationId,
   realmOf,
   rollEventReward,
   rollTalentId,
   settleTask,
+  startMeditation,
+  talentBonusAt,
   tickAccrual,
+  upgrade,
+  upgradeCost,
 } from '../lib/game.js'
 
 const t0 = new Date(2026, 11, 28, 10, 0, 0, 0).getTime()
@@ -38,10 +48,11 @@ function seq(...values) {
   return () => (i < values.length ? values[i++] : 0.5)
 }
 
-/** 零加成的开局（听雨洞 + 凡骨），方便算整数。 */
+/** 零加成的开局（听雨洞 + 凡骨）并立刻「开始修炼」，方便算整数。 */
 function zeroSetup(state, now = t0) {
   const r = completeSetup(state, { name: '测试道友', locationId: 'tingyu', talentId: 'fangu', now })
   assert.equal(r.ok, true)
+  assert.equal(startMeditation(state, { now }).ok, true)
   return state
 }
 
@@ -209,7 +220,7 @@ test('天赋随机：按权重抽取，地点/天赋加成可叠加', () => {
   assert.equal(bonusRateOf({ locationId: 'nope', talentId: 'nope' }), 0)
 })
 
-test('completeSetup：校验道号/地点/天赋，完成后才开始修炼', () => {
+test('completeSetup：校验道号/地点/天赋，完成后仍需手动「开始修炼」', () => {
   const state = createInitialState(t0)
   // 未设定前：不修炼，tick 只对齐时间
   assert.equal(tickAccrual(state, t0 + 60000), 0)
@@ -233,9 +244,22 @@ test('completeSetup：校验道号/地点/天赋，完成后才开始修炼', ()
 
   const ok = completeSetup(state, { name: '  青云\t子 ', locationId: 'zhuying', talentId: 'guomu', now: t0 + 62000 })
   assert.equal(ok.ok, true)
-  assert.deepEqual(state.setup, { name: '青云子', locationId: 'zhuying', talentId: 'guomu', at: t0 + 62000 })
+  assert.deepEqual(state.setup, { name: '青云子', locationId: 'zhuying', talentId: 'guomu', at: t0 + 62000, locationLevel: 1, talentLevel: 1 })
   assert.equal(state.lastTickAt, t0 + 62000)
-  assert.equal(tickAccrual(state, t0 + 62000 + 3000 * 10), 10)
+  // 设定完成 ≠ 开始修炼：不点开始就不计时、不涨修为
+  assert.equal(state.running, false)
+  assert.equal(tickAccrual(state, t0 + 62000 + 3000 * 10), 0)
+  assert.equal(state.xp, 0)
+  assert.equal(state.lastTickAt, t0 + 62000 + 3000 * 10)
+  // 点开始后才从这一刻起算
+  const startAt = t0 + 62000 + 3000 * 20
+  const started = startMeditation(state, { now: startAt })
+  assert.equal(started.ok, true)
+  assert.equal(state.running, true)
+  // 开始之前空等的时间不补
+  assert.equal(state.lastTickAt, startAt)
+  assert.equal(tickAccrual(state, startAt + 2999), 0)
+  assert.equal(tickAccrual(state, startAt + 3000 * 10), 10)
   assert.ok(state.xp > 10, '有天赋/地点加成时 10 跳应多于 10 点修为')
 
   const again = completeSetup(state, { name: '另一个人', locationId: 'tingyu', talentId: 'fangu', now: t0 + 99000 })
@@ -247,6 +271,11 @@ test('completeSetup：校验道号/地点/天赋，完成后才开始修炼', ()
   const s2 = createInitialState(t0)
   const twelve = completeSetup(s2, { name: '一二三四五六七八九十甲乙', locationId: 'tingyu', talentId: 'fangu', now: t0 })
   assert.equal(twelve.ok, true)
+
+  // 未完成设定不能开始修炼
+  const before = startMeditation(createInitialState(t0), { now: t0 })
+  assert.equal(before.ok, false)
+  assert.equal(before.error, 'setup_required')
 })
 
 test('tickAccrual：无加成每 3 秒 +1；任务中基础 ×2；不足一跳不结算', () => {
@@ -276,6 +305,7 @@ test('tickAccrual：无加成每 3 秒 +1；任务中基础 ×2；不足一跳�
 test('tickAccrual：天赋/地点加成拆成加成经验，小数进位移保留', () => {
   const state = createInitialState(t0)
   completeSetup(state, { name: '加成人', locationId: 'lingquan', talentId: 'linggen', now: t0 }) // +10% +15% = 25%
+  startMeditation(state, { now: t0 })
   assert.equal(bonusRateOf(state.setup), 0.25)
   assert.equal(tickAccrual(state, t0 + 3000 * 4), 4)
   assert.equal(state.xp, 5)
@@ -313,6 +343,7 @@ test('tickAccrual：离线最多补 8 小时，并记到各自日期', () => {
   // 有 15% 加成：9600 跳 = 9600 基础 + 1440 加成
   const s2 = createInitialState(t0)
   completeSetup(s2, { name: '加成离线的', locationId: 'yunhai', talentId: 'fangu', now: t0 })
+  startMeditation(s2, { now: t0 })
   s2.xp = REALMS[10].at + 1
   tickAccrual(s2, t0 + 48 * 3600 * 1000)
   assert.equal(s2.xp, REALMS[10].at + 1 + 11040)
@@ -469,6 +500,7 @@ test('settleTask：天赋/地点加成同时作用于任务与奇遇，且与双
   // 云海崖 +15% + 天生道体 +40% = 55%
   const state = createInitialState(t0)
   completeSetup(state, { name: '天选', locationId: 'yunhai', talentId: 'daoti', now: t0 })
+  startMeditation(state, { now: t0 })
   state.xp = 100
   state.totalIdle = 100
   state.totalBase = 100
@@ -612,11 +644,13 @@ test('computeStreaks：今天没修但昨天修过，连续天数仍保留', () 
   assert.deepEqual(computeStreaks({}, '2026-12-29'), { current: 0, best: 0 })
 })
 
-test('normalizeState：0.1.0 旧存档迁移（重新开局、旧经验记为基础）与脏数据宽容读取', () => {
+test('normalizeState：旧存档迁移（重新开局、旧经验记为基础、旧档视为未开始修炼）与脏数据宽容读取', () => {
   const now = t0
   const empty = normalizeState(null, now)
-  assert.equal(empty.version, 2)
+  assert.equal(empty.version, 3)
   assert.equal(empty.xp, 0)
+  assert.equal(empty.wallet, 0)
+  assert.equal(empty.running, false)
   assert.equal(empty.setup, null)
   assert.equal(empty.lastTickAt, now)
   assert.deepEqual(empty.breakthrough, { fails: 0, attempts: 0, success: 0 })
@@ -637,9 +671,11 @@ test('normalizeState：0.1.0 旧存档迁移（重新开局、旧经验记为基
     recentTasks: [{ id: 't1', xp: 10, base: 5 }, 'junk'],
     missCount: -4,
   }, now)
-  assert.equal(s.version, 2)
+  assert.equal(s.version, 3)
   assert.equal(s.setup, null, '旧版没有开局设定 → 需要重新设置')
+  assert.equal(s.running, false)
   assert.equal(s.xp, 12)
+  assert.equal(s.wallet, 12, '旧档没有可用修为 → 用现有修为兜底')
   assert.equal(s.lastTickAt, now)
   assert.deepEqual(s.daily['2026-12-28'], { idle: 2, task: 3, event: 1, base: 6, bonus: 0, xp: 6, tasks: 2 })
   assert.equal(s.daily.bad, undefined)
@@ -658,6 +694,7 @@ test('normalizeState：0.1.0 旧存档迁移（重新开局、旧经验记为基
   const badSetup = normalizeState({ setup: { name: '', locationId: 'tingyu', talentId: 'fangu' }, xp: 999999999, daily: { '2026-12-28': { base: 3, bonus: 4, idle: 7 } } }, now)
   assert.equal(badSetup.setup, null)
   assert.equal(badSetup.xp, MAX_XP)
+  assert.equal(badSetup.wallet, MAX_XP)
   assert.deepEqual(badSetup.daily['2026-12-28'], { idle: 7, task: 0, event: 0, base: 3, bonus: 4, xp: 7, tasks: 0 })
 
   // v2 存档完整往返
@@ -667,6 +704,11 @@ test('normalizeState：0.1.0 旧存档迁移（重新开局、旧经验记为基
   live.idleCarry = 0.4
   const round = normalizeState(JSON.parse(JSON.stringify(live)), t0 + 36000)
   assert.deepEqual(round.setup, live.setup)
+  assert.equal(round.running, false, '运行中状态不跨读档保留')
+  assert.equal(live.running, true, '读档不改原内存对象')
+  assert.equal(round.wallet, live.wallet)
+  assert.equal(round.setup.locationLevel, 1)
+  assert.equal(round.setup.talentLevel, 1)
   assert.equal(round.xp, live.xp)
   assert.equal(round.totalBase, live.totalBase)
   assert.equal(round.totalBonus, live.totalBonus)
@@ -689,18 +731,31 @@ test('buildSnapshot：开局信息、等级/突破信息、统计字段与常量
   assert.equal(snap.options.talents.length, TALENTS.length)
   assert.equal(snap.totals.xp, 0)
   assert.equal(snap.breakthrough.ready, false)
+  assert.equal(snap.running, false)
+  assert.equal(snap.wallet, 0)
 
   completeSetup(state, { name: '面板测试', locationId: 'lingquan', talentId: 'linggen', now: t0 })
+  assert.equal(buildSnapshot(state, { now: t0 }).running, false, '仅设定完成快照仍为未开始')
+  startMeditation(state, { now: t0 })
   state.xp = 2000
   state.totalBase = 2000
   state.daily[localDate(t0)] = { idle: 2000, task: 0, event: 0, base: 2000, bonus: 0, xp: 2000, tasks: 0 }
   snap = buildSnapshot(state, { now: t0, activeTasks: 0 })
   assert.equal(snap.setup.done, true)
+  assert.equal(snap.running, true)
   assert.equal(snap.setup.name, '面板测试')
   assert.equal(snap.setup.location.name, '灵泉谷')
   assert.equal(snap.setup.talent.name, '小有灵根')
   assert.equal(snap.setup.bonusRate, 0.25)
   assert.deepEqual(snap.setup.breakdown, { location: 0.1, talent: 0.15 })
+  assert.equal(snap.setup.location.level, 1)
+  assert.equal(snap.setup.location.baseBonus, 0.1)
+  assert.equal(snap.setup.location.nextBonus, 0.13)
+  assert.equal(snap.setup.location.upgradeCost, 100)
+  assert.equal(snap.setup.location.maxLevel, UPGRADE_MAX_LEVEL)
+  assert.equal(snap.setup.talent.level, 1)
+  assert.equal(snap.setup.talent.nextBonus, 0.19)
+  assert.equal(snap.setup.talent.upgradeCost, 150)
   assert.equal(snap.realm.name, '炼气期')
   assert.equal(snap.realm.layer, 9)
   assert.equal(snap.realm.level, 9)
@@ -724,6 +779,9 @@ test('buildSnapshot：开局信息、等级/突破信息、统计字段与常量
   assert.equal(snap.consts.maxLevel, 108)
   assert.equal(snap.consts.realmBase, 2000)
   assert.equal(snap.consts.breakthroughBase, 0.9)
+  assert.equal(snap.consts.upgradeMaxLevel, UPGRADE_MAX_LEVEL)
+  assert.equal(snap.consts.locationUpgradeStep, LOCATION_UPGRADE_STEP)
+  assert.equal(snap.consts.talentUpgradeStep, TALENT_UPGRADE_STEP)
   assert.ok(Array.isArray(snap.pendingEvents))
   assert.ok(Array.isArray(snap.events))
   assert.ok(Array.isArray(snap.recentTasks))
@@ -733,4 +791,137 @@ test('buildSnapshot：开局信息、等级/突破信息、统计字段与常量
   assert.equal(active.perTick, 2)
   assert.equal(active.perTickTotal, 2.5)
   assert.equal(active.activeTasks, 3)
+})
+
+test('地点随机抽取：均匀覆盖 4 个地点，异常随机数不越界', () => {
+  assert.equal(rollLocationId(() => 0), 'tingyu')
+  assert.equal(rollLocationId(() => 0.249), 'tingyu')
+  assert.equal(rollLocationId(() => 0.25), 'zhuying')
+  assert.equal(rollLocationId(() => 0.5), 'lingquan')
+  assert.equal(rollLocationId(() => 0.75), 'yunhai')
+  assert.equal(rollLocationId(() => 0.999999), 'yunhai')
+  assert.equal(rollLocationId(() => 1), 'yunhai')
+  assert.equal(rollLocationId(() => -3), 'tingyu')
+  assert.equal(rollLocationId(() => NaN), 'tingyu')
+  assert.deepEqual(LOCATIONS.map((l) => l.id), ['tingyu', 'zhuying', 'lingquan', 'yunhai'])
+})
+
+test('startMeditation / pauseMeditation：不补开始前的时间，暂停结清后不再累计', () => {
+  const fresh = createInitialState(t0)
+  assert.equal(startMeditation(fresh, { now: t0 }).error, 'setup_required')
+  const state = createInitialState(t0)
+  completeSetup(state, { name: '开始测试', locationId: 'tingyu', talentId: 'fangu', now: t0 })
+  // 设定后空等 10 分钟（未开始）→ 不计收益
+  assert.equal(tickAccrual(state, t0 + 600000), 0)
+  assert.equal(state.xp, 0)
+  // 开始后立即再点：幂等
+  const at = t0 + 600000
+  assert.deepEqual(startMeditation(state, { now: at }), { ok: true, already: false, running: true })
+  assert.deepEqual(startMeditation(state, { now: at + 9000 }), { ok: true, already: true, running: true })
+  assert.equal(state.lastTickAt, at, '重复点开始不会重置计时')
+  // 修炼 10 秒 → 3 跳；暂停时结清
+  const paused = pauseMeditation(state, { now: at + 10000 })
+  assert.equal(paused.ok, true)
+  assert.equal(paused.ticks, 3)
+  assert.equal(state.running, false)
+  assert.equal(state.xp, 3)
+  assert.equal(state.wallet, 3)
+  // 暂停后长时间空转：不涨
+  assert.equal(tickAccrual(state, at + 3000 * 100), 0)
+  assert.equal(state.xp, 3)
+  assert.equal(pauseMeditation(state, { now: at + 3000 * 200 }).already, true)
+  // 再次开始：从新的开始时间算
+  assert.equal(startMeditation(state, { now: at + 3000 * 300 }).ok, true)
+  assert.equal(tickAccrual(state, at + 3000 * 300 + 6000), 2)
+  assert.equal(state.xp, 5)
+})
+
+test('任务结算要求修炼中：暂停期间完成的任务不结算历练也不触发奇遇，开始后恢复', () => {
+  const state = createInitialState(t0)
+  completeSetup(state, { name: '暂停测试', locationId: 'tingyu', talentId: 'fangu', now: t0 })
+  const skipped = settleTask(state, { durationMs: 60000, tools: 3, now: t0 + 1000, rng: seq(0.1, 0, 0.5, 0.5) })
+  assert.equal(skipped.skipped, 'not_running')
+  assert.equal(skipped.task, null)
+  assert.equal(skipped.event, null)
+  assert.equal(state.tasksCompleted, 0)
+  assert.equal(state.xp, 0)
+
+  startMeditation(state, { now: t0 + 2000 })
+  const ok = settleTask(state, { durationMs: 60000, tools: 3, now: t0 + 3000, rng: seq(0.99) })
+  assert.equal(ok.skipped, undefined)
+  assert.equal(ok.task.xp, 38)
+  assert.equal(state.tasksCompleted, 1)
+  assert.equal(state.wallet, 38)
+
+  pauseMeditation(state, { now: t0 + 4000 })
+  const again = settleTask(state, { durationMs: 60000, tools: 3, now: t0 + 5000, rng: seq(0.1, 0, 0.5, 0.5) })
+  assert.equal(again.skipped, 'not_running')
+  assert.equal(state.tasksCompleted, 1)
+  assert.equal(state.eventCount, 0)
+})
+
+test('upgrade：花可用修为升级地点/天赋；余额不足、满级、未知类型、未开局均拒绝', () => {
+  const fresh = createInitialState(t0)
+  assert.equal(upgrade(fresh, 'location').error, 'setup_required')
+  const state = zeroSetup(createInitialState(t0))
+  tickAccrual(state, t0 + 3000 * 100) // 100 跳 → xp 100，wallet 100
+  assert.equal(state.xp, 100)
+  assert.equal(state.wallet, 100)
+  assert.equal(upgrade(state, 'nope').error, 'kind_invalid')
+
+  // 地点 Lv1→Lv2 花 100：修为不变，wallet 扣到 0，加成 +3%
+  const up = upgrade(state, 'location')
+  assert.deepEqual(up, { ok: true, kind: 'location', level: 2, cost: 100 })
+  assert.equal(state.xp, 100, '升级不扣境界修为')
+  assert.equal(state.wallet, 0)
+  assert.equal(state.setup.locationLevel, 2)
+  assert.equal(bonusRateOf(state.setup), 0.03)
+  assert.equal(locationBonusAt('tingyu', 2), 0.03)
+  assert.equal(talentBonusAt('fangu', 2), 0.04)
+
+  // 余额不足
+  const poor = upgrade(state, 'location')
+  assert.equal(poor.ok, false)
+  assert.equal(poor.error, 'insufficient')
+  assert.equal(poor.cost, 160)
+  assert.equal(state.setup.locationLevel, 2)
+  // 天赋 Lv1→Lv2 花 150
+  state.wallet = 150
+  assert.deepEqual(upgrade(state, 'talent'), { ok: true, kind: 'talent', level: 2, cost: 150 })
+  assert.equal(state.wallet, 0)
+  assert.equal(bonusRateOf(state.setup), 0.03 + 0.04)
+  // 满级
+  state.setup.locationLevel = UPGRADE_MAX_LEVEL
+  state.wallet = 999999
+  const maxed = upgrade(state, 'location')
+  assert.equal(maxed.error, 'max_level')
+  assert.equal(state.setup.locationLevel, UPGRADE_MAX_LEVEL)
+  assert.equal(state.wallet, 999999, '满级失败不扣可用修为')
+  assert.equal(locationBonusAt('yunhai', UPGRADE_MAX_LEVEL), Number((0.15 + 9 * LOCATION_UPGRADE_STEP).toFixed(4)))
+})
+
+test('升级带来的收益全部进入加成修为：日历颜色仍只按基础修为计算', () => {
+  const state = zeroSetup(createInitialState(t0))
+  state.xp = 500
+  state.wallet = 100
+  assert.equal(upgrade(state, 'location').ok, true)
+  state.setup.talentLevel = 2 // +4% 天赋
+  // 现在加成 3% + 4% = 7%：10 跳 → 基础 10，加成 0.7 → 0（进位保留）
+  state.wallet = 0
+  state.xp = 0
+  state.totalBase = 0
+  state.totalBonus = 0
+  tickAccrual(state, t0 + 3000 * 10)
+  assert.equal(state.totalBase, 10)
+  assert.equal(state.totalBonus, 0)
+  assert.ok(Math.abs(state.idleCarry - 0.7) < 1e-9, '10 跳 × 0.07 的加成进位约 0.7')
+  tickAccrual(state, t0 + 3000 * 20) // 再 10 跳：+1 加成
+  assert.equal(state.totalBase, 20)
+  assert.equal(state.totalBonus, 1)
+  // 只靠加成不可能让日历变色：某天只有加成时 base 为 0
+  const cal = calendarData({ '2026-12-28': { idle: 5, base: 0, bonus: 50, xp: 50, tasks: 0 } }, t0)
+  const day = cal.days.find((d) => d.date === '2026-12-28')
+  assert.equal(day.base, 0)
+  assert.equal(day.bonus, 50)
+  assert.equal(day.level, 0)
 })
