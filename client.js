@@ -1,0 +1,870 @@
+/**
+ * 《修身养性》客户端面板（Client half）。
+ * 左侧栏「修身养性」入口 + 主面板（洞府 / 修仙日历 / 奇遇簿）。
+ */
+window.__ModuleLoader__.load({
+  id: 'dsh-xiu-shen-yang-xing',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const { useState, useEffect, useCallback } = React
+
+    const PLUGIN_ID = 'xiu-shen-yang-xing'
+    const API_STATE = '/api/xiu-shen-yang-xing/state'
+    const API_ACTION = '/api/xiu-shen-yang-xing/action'
+    const POLL_MS = 1000
+
+    const CSS = `
+.xsyx-root {
+  --x-bg: var(--dsw-alias-bg-base, #f6f4ef);
+  --x-card: var(--dsw-alias-bg-layer-1, #ffffff);
+  --x-text: var(--dsw-alias-label-primary, #1f2328);
+  --x-text-2: var(--dsw-alias-label-secondary, #6b7280);
+  --x-hairline: color-mix(in srgb, var(--x-text) 11%, transparent);
+  --x-sunken: color-mix(in srgb, var(--x-text) 5%, var(--x-bg));
+  --x-jade: #2f8f6b;
+  --x-jade-ink: color-mix(in srgb, #2f8f6b 68%, var(--x-text));
+  --x-jade-soft: color-mix(in srgb, #2f8f6b 13%, transparent);
+  --x-gold: #c08a2e;
+  --x-gold-ink: color-mix(in srgb, #b9812f 66%, var(--x-text));
+  --x-cinnabar: #b4453a;
+  --x-cinnabar-ink: color-mix(in srgb, #b4453a 72%, var(--x-text));
+  --x-ink: #2a2620;
+  --x-display: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Songti SC", "SimSun", serif;
+  --x-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--x-bg);
+  color: var(--x-text);
+  font-family: var(--x-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.xsyx-root *, .xsyx-root *::before, .xsyx-root *::after { box-sizing: border-box; }
+.xsyx-page { max-width: 1060px; margin: 0 auto; padding: 26px 30px 44px; }
+.xsyx-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.xsyx-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.xsyx-seal { width: 46px; height: 46px; flex: none; border-radius: 10px; display: grid; place-items: center; background: #b4453a; color: #f9efe0; font-family: var(--x-display); font-size: 26px; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 2px rgba(255,238,214,.32), 0 6px 14px -8px rgba(180,69,58,.7); transform: rotate(-3deg); }
+.xsyx-title { margin: 0; font-family: var(--x-display); font-size: 28px; font-weight: 700; letter-spacing: 3px; line-height: 1.2; color: var(--x-text); }
+.xsyx-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--x-text-2); letter-spacing: .4px; }
+.xsyx-head-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.xsyx-status { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--x-hairline); background: var(--x-card); font-size: 13px; color: var(--x-text); white-space: nowrap; }
+.xsyx-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--x-jade); box-shadow: 0 0 0 4px color-mix(in srgb, #2f8f6b 18%, transparent); animation: xsyx-pulse 2.4s ease-in-out infinite; flex: none; }
+.xsyx-status.is-active { color: var(--x-gold-ink); border-color: color-mix(in srgb, #c08a2e 35%, transparent); }
+.xsyx-status.is-active .xsyx-status-dot { background: var(--x-gold); box-shadow: 0 0 0 4px color-mix(in srgb, #c08a2e 20%, transparent); }
+.xsyx-head-error { font-size: 12px; color: var(--dsw-alias-state-error-primary, #c0392b); }
+.xsyx-tabs { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 14px; background: var(--x-sunken); border: 1px solid var(--x-hairline); margin-bottom: 18px; max-width: 100%; }
+.xsyx-tab { appearance: none; border: none; background: transparent; color: var(--x-text-2); font-family: var(--x-body); font-size: 13.5px; font-weight: 600; letter-spacing: .6px; padding: 8px 18px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: background .18s ease, color .18s ease, box-shadow .18s ease; white-space: nowrap; }
+.xsyx-tab:hover { color: var(--x-text); }
+.xsyx-tab[aria-selected="true"] { background: var(--x-card); color: var(--x-jade-ink); box-shadow: 0 1px 3px rgba(0,0,0,.10), 0 0 0 1px var(--x-hairline); }
+.xsyx-tab:focus-visible { outline: 2px solid var(--x-jade); outline-offset: 2px; }
+.xsyx-tab-badge { min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: #b4453a; color: #fff8ee; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
+.xsyx-card { background: var(--x-card); border: 1px solid var(--x-hairline); border-radius: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.xsyx-h2 { margin: 0; font-family: var(--x-display); font-size: 19px; font-weight: 700; letter-spacing: 1.5px; color: var(--x-text); }
+.xsyx-hint { font-size: 11.5px; color: var(--x-text-2); }
+.xsyx-eyebrow { font-size: 11.5px; letter-spacing: 2px; color: var(--x-text-2); margin-bottom: 2px; }
+
+/* ---- 洞府画卷 ---- */
+.xsyx-hero { position: relative; height: clamp(232px, 26vw, 330px); border-radius: 22px; overflow: hidden; background: #efe3cc; border: 1px solid rgba(42,38,32,.14); box-shadow: 0 22px 44px -28px rgba(24,40,34,.5), 0 2px 6px rgba(24,40,34,.06); isolation: isolate; }
+.xsyx-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.xsyx-hero-top { position: absolute; top: 16px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 2; flex-wrap: wrap; }
+.xsyx-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(250,243,229,.82); border: 1px solid rgba(58,50,38,.14); color: #3a3226; font-size: 12.5px; font-weight: 600; letter-spacing: .5px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); white-space: nowrap; }
+.xsyx-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: #2f8f6b; box-shadow: 0 0 0 3px rgba(47,143,107,.2); }
+.xsyx-chip-hot { color: #7a4d0c; border-color: rgba(160,110,30,.35); background: rgba(255,238,205,.9); }
+.xsyx-chip-hot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #c08a2e; box-shadow: 0 0 0 3px rgba(192,138,46,.22); animation: xsyx-pulse 1.6s ease-in-out infinite; }
+.xsyx-hero-caption { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 2; color: rgba(250,243,229,.94); font-family: var(--x-display); font-size: 15px; letter-spacing: 6px; text-shadow: 0 1px 8px rgba(10,20,16,.55); white-space: nowrap; padding-left: 6px; }
+.xsyx-particles { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.xsyx-particles span { position: absolute; bottom: 22%; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 10px 2px rgba(255,224,150,.65); opacity: 0; animation: xsyx-rise 5.6s ease-in-out infinite; }
+.xsyx-halo, .xsyx-aura { transform-origin: 480px 190px; animation: xsyx-breathe 4.6s ease-in-out infinite; }
+.xsyx-aura { animation-delay: .2s; }
+.xsyx-koi { animation: xsyx-swim 8s ease-in-out infinite alternate; }
+.xsyx-cloud-1 { animation: xsyx-drift 30s ease-in-out infinite alternate; }
+.xsyx-reed { transform-origin: bottom center; animation: xsyx-sway 6.5s ease-in-out infinite alternate; }
+@keyframes xsyx-pulse { 0%,100% { transform: scale(1); opacity: 1 } 50% { transform: scale(.78); opacity: .65 } }
+@keyframes xsyx-rise { 0% { transform: translateY(26px) translateX(0) scale(.5); opacity: 0 } 18% { opacity: .85 } 60% { opacity: .55 } 100% { transform: translateY(-150px) translateX(14px) scale(1); opacity: 0 } }
+@keyframes xsyx-breathe { 0%,100% { transform: scale(.94); opacity: .55 } 50% { transform: scale(1.06); opacity: .95 } }
+@keyframes xsyx-swim { from { transform: translateX(-16px) } to { transform: translateX(26px) } }
+@keyframes xsyx-drift { from { transform: translateX(-10px) } to { transform: translateX(18px) } }
+@keyframes xsyx-sway { from { transform: rotate(-2.2deg) } to { transform: rotate(2.2deg) } }
+
+/* ---- 境界条 ---- */
+.xsyx-realm { margin-top: 14px; padding: 16px 20px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.xsyx-realm-name { font-family: var(--x-display); font-size: 26px; font-weight: 700; letter-spacing: 1px; line-height: 1.25; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.xsyx-realm-idx { font-family: var(--x-body); font-size: 11.5px; font-weight: 600; letter-spacing: .5px; color: var(--x-jade-ink); background: var(--x-jade-soft); padding: 3px 9px; border-radius: 999px; }
+.xsyx-realm-bar-wrap { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 7px; }
+.xsyx-bar-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--x-text-2); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.xsyx-bar-row strong { color: var(--x-text); font-weight: 700; font-size: 13.5px; }
+.xsyx-bar { height: 10px; border-radius: 999px; background: var(--x-sunken); overflow: hidden; box-shadow: inset 0 0 0 1px var(--x-hairline); }
+.xsyx-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2f8f6b, #62b08d 70%, #d9b25e); transition: width .6s cubic-bezier(.22,.61,.36,1); }
+.xsyx-bar-foot { font-size: 11.5px; color: var(--x-text-2); }
+
+/* ---- 数据卡 ---- */
+.xsyx-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.xsyx-stat { padding: 14px 16px 13px; min-width: 0; }
+.xsyx-stat-label { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--x-text-2); letter-spacing: .5px; }
+.xsyx-stat-glyph { width: 20px; height: 20px; flex: none; border-radius: 6px; display: grid; place-items: center; font-family: var(--x-display); font-size: 12px; line-height: 1; color: var(--x-cinnabar-ink); background: color-mix(in srgb, #b4453a 11%, transparent); }
+.xsyx-stat-value { margin-top: 7px; font-family: var(--x-display); font-size: 27px; font-weight: 700; line-height: 1.15; color: var(--x-text); font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px; }
+.xsyx-stat-unit { font-family: var(--x-body); font-size: 12px; font-weight: 500; color: var(--x-text-2); letter-spacing: .5px; }
+.xsyx-stat-sub { margin-top: 5px; font-size: 11.5px; color: var(--x-text-2); line-height: 1.45; }
+
+/* ---- 洞府两栏 ---- */
+.xsyx-cols { display: grid; grid-template-columns: 1.12fr .88fr; gap: 12px; margin-top: 12px; align-items: start; }
+.xsyx-list-card, .xsyx-tips-card { padding: 18px 20px 16px; min-width: 0; }
+.xsyx-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.xsyx-task-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.xsyx-task { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--x-hairline); }
+.xsyx-task:last-child { border-bottom: none; padding-bottom: 2px; }
+.xsyx-task-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--x-jade); flex: none; }
+.xsyx-task-main { flex: 1; min-width: 0; }
+.xsyx-task-label { font-size: 13px; font-weight: 600; color: var(--x-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xsyx-task-meta { font-size: 11.5px; color: var(--x-text-2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xsyx-task-xp { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.xsyx-task-xp-main { font-size: 14px; font-weight: 700; color: var(--x-gold-ink); font-variant-numeric: tabular-nums; }
+.xsyx-task-xp-tag { font-size: 10.5px; font-weight: 700; color: var(--x-gold-ink); opacity: .85; letter-spacing: .5px; line-height: 1.1; }
+.xsyx-tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.xsyx-tips li { display: flex; gap: 10px; align-items: flex-start; }
+.xsyx-tip-no { width: 20px; height: 20px; flex: none; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--x-jade-ink); background: var(--x-jade-soft); border: 1px solid color-mix(in srgb, #2f8f6b 25%, transparent); }
+.xsyx-tip-title { font-size: 13px; font-weight: 700; color: var(--x-text); letter-spacing: .4px; }
+.xsyx-tip-text { font-size: 12px; color: var(--x-text-2); line-height: 1.6; margin-top: 1px; }
+.xsyx-save-note { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--x-hairline); font-size: 11.5px; color: var(--x-text-2); letter-spacing: .3px; }
+.xsyx-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 10px 16px; gap: 4px; }
+.xsyx-empty-glyph { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-family: var(--x-display); font-size: 22px; color: var(--x-text-2); background: var(--x-sunken); border: 1px dashed var(--x-hairline); margin-bottom: 6px; }
+.xsyx-empty-title { font-family: var(--x-display); font-size: 16px; font-weight: 700; color: var(--x-text); letter-spacing: .8px; }
+.xsyx-empty-text { font-size: 12.5px; color: var(--x-text-2); line-height: 1.65; max-width: 320px; }
+
+/* ---- 修仙日历 ---- */
+.xsyx-cal-card { padding: 18px 20px 16px; margin-top: 12px; }
+.xsyx-cal { --cell: 13px; --gap: 3px; }
+.xsyx-cal-scroll { overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.xsyx-cal-inner { display: inline-block; }
+.xsyx-cal-months-row { display: flex; height: 18px; margin-bottom: 4px; }
+.xsyx-cal-spacer { width: 26px; flex: none; }
+.xsyx-cal-months { display: grid; column-gap: var(--gap); align-items: center; font-size: 11px; color: var(--x-text-2); }
+.xsyx-cal-month { white-space: nowrap; }
+.xsyx-cal-body { display: flex; }
+.xsyx-cal-weekdays { width: 26px; flex: none; display: grid; grid-template-rows: repeat(7, var(--cell)); row-gap: var(--gap); font-size: 10.5px; color: var(--x-text-2); }
+.xsyx-cal-weekdays span { display: flex; align-items: center; line-height: 1; }
+.xsyx-cal-grid { display: grid; grid-template-rows: repeat(7, var(--cell)); grid-auto-flow: column; grid-auto-columns: var(--cell); gap: var(--gap); }
+.xsyx-cal-cell { width: var(--cell); height: var(--cell); padding: 0; border: none; border-radius: 3px; cursor: pointer; display: block; background: var(--x-sunken); transition: transform .12s ease; }
+.xsyx-cal-cell:hover { transform: scale(1.25); position: relative; z-index: 2; }
+.xsyx-cal-cell:focus-visible { outline: 2px solid var(--x-jade); outline-offset: 1px; }
+.xsyx-cal-cell.lv1 { background: color-mix(in srgb, #2f8f6b 24%, var(--x-sunken)); }
+.xsyx-cal-cell.lv2 { background: color-mix(in srgb, #2f8f6b 48%, var(--x-sunken)); }
+.xsyx-cal-cell.lv3 { background: color-mix(in srgb, #2f8f6b 72%, var(--x-sunken)); }
+.xsyx-cal-cell.lv4 { background: #26775a; }
+.xsyx-cal-cell.is-today { outline: 2px solid var(--x-jade); outline-offset: 1px; }
+.xsyx-cal-cell.is-sel { outline: 2px solid var(--x-text); outline-offset: 1px; }
+.xsyx-cal-legend { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--x-text-2); }
+.xsyx-cal-legend .xsyx-cal-cell { cursor: default; width: 11px; height: 11px; }
+.xsyx-cal-legend .xsyx-cal-cell:hover { transform: none; }
+.xsyx-cal-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.xsyx-day-detail { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: var(--x-sunken); border: 1px solid var(--x-hairline); display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.xsyx-day-date { display: flex; flex-direction: column; gap: 1px; }
+.xsyx-day-dnum { font-family: var(--x-display); font-size: 18px; font-weight: 700; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+.xsyx-today-tag { font-family: var(--x-body); font-size: 10.5px; font-weight: 700; letter-spacing: .5px; color: var(--x-jade-ink); background: var(--x-jade-soft); border-radius: 999px; padding: 1px 7px; }
+.xsyx-day-week { font-size: 11.5px; color: var(--x-text-2); }
+.xsyx-day-xp { display: flex; flex-direction: column; gap: 1px; }
+.xsyx-day-xp-label { font-size: 11.5px; color: var(--x-text-2); letter-spacing: .5px; }
+.xsyx-day-xp strong { font-family: var(--x-display); font-size: 24px; font-weight: 700; color: var(--x-gold-ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.xsyx-day-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 180px; justify-content: flex-end; }
+.xsyx-day-chip { font-size: 11.5px; color: var(--x-text-2); background: var(--x-card); border: 1px solid var(--x-hairline); border-radius: 999px; padding: 3px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xsyx-day-chip b { color: var(--x-text); font-weight: 600; }
+.xsyx-day-note { flex-basis: 100%; font-size: 12px; color: var(--x-text-2); }
+
+/* ---- 奇遇簿 ---- */
+.xsyx-events-layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 12px; align-items: start; margin-top: 12px; }
+.xsyx-events-card { padding: 18px 20px 8px; min-width: 0; }
+.xsyx-event { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--x-hairline); align-items: flex-start; }
+.xsyx-event:last-child { border-bottom: none; }
+.xsyx-event-seal { width: 40px; height: 40px; flex: none; border-radius: 10px; display: grid; place-items: center; font-family: var(--x-display); font-size: 21px; font-weight: 700; color: #fbf3e4; background: #b4453a; box-shadow: inset 0 0 0 1.5px rgba(255,238,214,.35); transform: rotate(-2deg); }
+.xsyx-event-body { flex: 1; min-width: 0; }
+.xsyx-event-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.xsyx-event-title { font-family: var(--x-display); font-size: 17px; font-weight: 700; letter-spacing: .8px; color: var(--x-text); }
+.xsyx-event-when { font-size: 11.5px; color: var(--x-text-2); }
+.xsyx-event-text { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--x-text); }
+.xsyx-event-src { margin-top: 5px; font-size: 11.5px; color: var(--x-text-2); }
+.xsyx-event-reward { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.xsyx-event-amount { font-family: var(--x-display); font-size: 20px; font-weight: 700; color: var(--x-gold-ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.xsyx-event-range { font-size: 11px; color: var(--x-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xsyx-algo { padding: 18px 20px 16px; min-width: 0; }
+.xsyx-algo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.7; color: var(--x-text-2); }
+.xsyx-algo-list li { padding-left: 10px; border-left: 2px solid color-mix(in srgb, #2f8f6b 35%, transparent); }
+.xsyx-algo-list b { color: var(--x-text); font-weight: 600; }
+.xsyx-formula { display: block; margin-top: 3px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; color: var(--x-jade-ink); background: var(--x-sunken); border-radius: 8px; padding: 6px 9px; overflow-x: auto; white-space: nowrap; }
+.xsyx-algo-note { margin-top: 12px; font-size: 11.5px; color: var(--x-text-2); line-height: 1.65; }
+
+/* ---- 奇遇弹窗 ---- */
+.xsyx-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 22px; background: rgba(12,18,16,.5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: xsyx-fade .22s ease both; }
+.xsyx-modal { position: relative; width: min(440px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 22px; padding: 26px 26px 24px; background: var(--x-card); border: 1px solid var(--x-hairline); box-shadow: 0 34px 80px -30px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.12); text-align: center; animation: xsyx-pop .32s cubic-bezier(.2,.9,.3,1.15) both; }
+.xsyx-modal-glow { position: absolute; left: 50%; top: -90px; width: 320px; height: 280px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(240,201,117,.42), transparent 72%); pointer-events: none; }
+.xsyx-modal-ribbon { position: relative; font-size: 11.5px; letter-spacing: 4px; color: var(--x-cinnabar-ink); font-weight: 700; padding-left: 4px; }
+.xsyx-modal-seal { position: relative; width: 62px; height: 62px; margin: 14px auto 12px; border-radius: 14px; display: grid; place-items: center; background: #b4453a; color: #fbf1df; font-family: var(--x-display); font-size: 34px; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 2px rgba(255,238,214,.35), 0 14px 26px -14px rgba(180,69,58,.85); transform: rotate(-3deg); }
+.xsyx-modal-title { position: relative; margin: 0; font-family: var(--x-display); font-size: 27px; font-weight: 700; letter-spacing: 2px; color: var(--x-text); }
+.xsyx-modal-text { position: relative; margin: 10px auto 0; max-width: 340px; font-size: 14px; line-height: 1.8; color: var(--x-text-2); }
+.xsyx-modal-reward { position: relative; margin-top: 16px; display: flex; align-items: baseline; justify-content: center; gap: 4px; color: var(--x-gold-ink); }
+.xsyx-modal-plus { font-family: var(--x-display); font-size: 26px; font-weight: 700; }
+.xsyx-modal-num { font-family: var(--x-display); font-size: 46px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.xsyx-modal-unit { font-size: 14px; font-weight: 600; margin-left: 4px; letter-spacing: 1px; }
+.xsyx-modal-range { position: relative; margin-top: 6px; display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 999px; background: var(--x-sunken); border: 1px solid var(--x-hairline); font-size: 11.5px; color: var(--x-text-2); font-variant-numeric: tabular-nums; letter-spacing: .3px; }
+.xsyx-modal-source { position: relative; margin-top: 10px; font-size: 12px; color: var(--x-text-2); line-height: 1.6; }
+.xsyx-modal-source span { color: var(--x-text); font-weight: 600; }
+.xsyx-modal-error { position: relative; margin-top: 10px; font-size: 12.5px; color: var(--dsw-alias-state-error-primary, #c0392b); }
+.xsyx-btn { position: relative; margin-top: 18px; width: 100%; appearance: none; border: none; border-radius: 13px; padding: 12px 16px; background: #2f8f6b; color: #fbfaf5; font-family: var(--x-body); font-size: 15px; font-weight: 700; letter-spacing: 2px; cursor: pointer; box-shadow: 0 12px 22px -14px rgba(47,143,107,.8), inset 0 1px 0 rgba(255,255,255,.18); transition: transform .12s ease, filter .15s ease; }
+.xsyx-btn:hover { filter: brightness(1.06); }
+.xsyx-btn:active { transform: translateY(1px) scale(.995); }
+.xsyx-btn:focus-visible { outline: 2px solid var(--x-text); outline-offset: 3px; }
+.xsyx-btn:disabled { opacity: .7; cursor: progress; }
+.xsyx-modal-queue { margin-top: 10px; font-size: 11.5px; color: var(--x-text-2); }
+@keyframes xsyx-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes xsyx-pop { from { opacity: 0; transform: translateY(14px) scale(.94) } to { opacity: 1; transform: translateY(0) scale(1) } }
+
+/* ---- 加载 / 页脚 ---- */
+.xsyx-boot { height: 100%; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.xsyx-boot-seal { width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; background: #b4453a; color: #fbf1df; font-family: var(--x-display); font-size: 32px; font-weight: 700; animation: xsyx-breathe2 2.4s ease-in-out infinite; box-shadow: 0 14px 24px -14px rgba(180,69,58,.8); }
+@keyframes xsyx-breathe2 { 0%,100% { transform: rotate(-3deg) scale(.96); opacity: .85 } 50% { transform: rotate(-3deg) scale(1.04); opacity: 1 } }
+.xsyx-boot-text { font-size: 13px; color: var(--x-text-2); letter-spacing: .6px; }
+.xsyx-foot { margin-top: 18px; text-align: center; font-size: 11.5px; color: var(--x-text-2); letter-spacing: .6px; }
+
+@media (max-width: 900px) {
+  .xsyx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xsyx-cols, .xsyx-events-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .xsyx-page { padding: 18px 14px 34px; }
+  .xsyx-title { font-size: 23px; letter-spacing: 2px; }
+  .xsyx-seal { width: 40px; height: 40px; font-size: 22px; }
+  .xsyx-hero { height: 232px; border-radius: 18px; }
+  .xsyx-hero-top { top: 12px; left: 12px; right: 12px; }
+  .xsyx-hero-caption { font-size: 13px; letter-spacing: 4px; bottom: 12px; }
+  .xsyx-chip { font-size: 11.5px; padding: 4px 9px; }
+  .xsyx-tabs { display: flex; width: 100%; }
+  .xsyx-tab { flex: 1; justify-content: center; padding: 8px 6px; font-size: 13px; letter-spacing: .2px; }
+  .xsyx-realm { padding: 14px 16px; gap: 10px 18px; }
+  .xsyx-realm-name { font-size: 23px; }
+  .xsyx-stat { padding: 12px 13px; }
+  .xsyx-stat-value { font-size: 24px; }
+  .xsyx-list-card, .xsyx-tips-card, .xsyx-events-card, .xsyx-algo, .xsyx-cal-card { padding-left: 15px; padding-right: 15px; }
+  .xsyx-cal { --cell: 11px; --gap: 2px; }
+  .xsyx-modal { padding: 22px 18px 20px; }
+  .xsyx-modal-num { font-size: 40px; }
+  .xsyx-day-chips { justify-content: flex-start; }
+}
+@media (max-width: 460px) {
+  .xsyx-stats { gap: 8px; }
+  .xsyx-status { font-size: 12px; padding: 5px 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xsyx-root *, .xsyx-root *::before, .xsyx-root *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+`
+
+    /* ---------------- 工具函数 ---------------- */
+    function fmtNum(n) {
+      const v = Number(n) || 0
+      try { return v.toLocaleString('zh-CN') } catch { return String(v) }
+    }
+    function pad2(n) { return String(n).padStart(2, '0') }
+    function seconds(ms) { return Math.max(1, Math.round((Number(ms) || 0) / 1000)) }
+    function hours(ms) { return Math.max(1, Math.round((Number(ms) || 0) / 3600000)) }
+    function percent(v) { return Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100) }
+    function cnDate(key) {
+      const parts = String(key).split('-').map(Number)
+      if (parts.length !== 3) return String(key)
+      return parts[1] + '月' + parts[2] + '日'
+    }
+    function weekdayOf(key) {
+      const parts = String(key).split('-').map(Number)
+      if (parts.length !== 3) return ''
+      const wd = new Date(parts[0], parts[1] - 1, parts[2], 12).getDay()
+      return '周' + ['日', '一', '二', '三', '四', '五', '六'][wd]
+    }
+    function fmtDuration(ms) {
+      const total = Math.max(0, Math.round((Number(ms) || 0) / 1000))
+      if (total < 60) return total + ' 秒'
+      const m = Math.floor(total / 60)
+      const s = total % 60
+      if (m < 60) return s ? m + ' 分 ' + s + ' 秒' : m + ' 分'
+      return Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分'
+    }
+    function fmtWhen(ts, now) {
+      const d = new Date(Number(ts) || 0)
+      const n = new Date(Number(now) || Date.now())
+      const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes())
+      const sameDay = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()
+      if (sameDay) return '今天 ' + hm
+      const md = (d.getMonth() + 1) + '月' + d.getDate() + '日'
+      return (d.getFullYear() === n.getFullYear() ? md : d.getFullYear() + '年' + md) + ' ' + hm
+    }
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body || {}),
+        credentials: 'same-origin',
+      })
+      let data = null
+      try { data = await res.json() } catch { data = null }
+      if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status))
+      return data
+    }
+
+    /* ---------------- 侧栏图标 ---------------- */
+    function Icon({ size = 20 }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
+        style: { display: 'block' },
+      },
+        h('circle', { cx: 12, cy: 6.8, r: 2.2 }),
+        h('path', { d: 'M5.1 10.4a8.4 8.4 0 0 1 13.8 0', opacity: 0.55 }),
+        h('path', { d: 'M7.7 18.1c.3-3.9 1.8-5.9 4.3-5.9s4 2 4.3 5.9' }),
+        h('path', { d: 'M4.2 18.3c2.5-.8 5.1-1.1 7.8-1.1s5.3.3 7.8 1.1' }),
+        h('path', { d: 'M9.6 18.9c.7.5 1.5.8 2.4.8s1.7-.3 2.4-.8', opacity: 0.7 })
+      )
+    }
+
+    /* ---------------- 洞府画卷 ---------------- */
+    function Scene() {
+      return h('svg', {
+        className: 'xsyx-scene', viewBox: '0 0 960 330', preserveAspectRatio: 'xMidYMid slice',
+        'aria-hidden': 'true', focusable: 'false',
+      },
+        h('defs', null,
+          h('linearGradient', { id: 'xsyx-sky', x1: '0', y1: '0', x2: '0', y2: '1' },
+            h('stop', { offset: '0%', stopColor: '#e7d8bc' }),
+            h('stop', { offset: '55%', stopColor: '#f4ead6' }),
+            h('stop', { offset: '100%', stopColor: '#d7e2d4' })
+          ),
+          h('radialGradient', { id: 'xsyx-sun', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '0%', stopColor: '#fbe7b4' }),
+            h('stop', { offset: '62%', stopColor: '#f0c875' }),
+            h('stop', { offset: '100%', stopColor: '#e7b25c' })
+          ),
+          h('radialGradient', { id: 'xsyx-halo', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '0%', stopColor: '#f5dc9a', stopOpacity: '0.6' }),
+            h('stop', { offset: '100%', stopColor: '#f5dc9a', stopOpacity: '0' })
+          ),
+          h('linearGradient', { id: 'xsyx-far', x1: '0', y1: '0', x2: '0', y2: '1' },
+            h('stop', { offset: '0%', stopColor: '#b3c6b8' }),
+            h('stop', { offset: '100%', stopColor: '#8aa596' })
+          ),
+          h('linearGradient', { id: 'xsyx-mid', x1: '0', y1: '0', x2: '0', y2: '1' },
+            h('stop', { offset: '0%', stopColor: '#74988a' }),
+            h('stop', { offset: '100%', stopColor: '#45685c' })
+          ),
+          h('linearGradient', { id: 'xsyx-water', x1: '0', y1: '0', x2: '0', y2: '1' },
+            h('stop', { offset: '0%', stopColor: '#bccfc2' }),
+            h('stop', { offset: '100%', stopColor: '#7e9c90' })
+          ),
+          h('linearGradient', { id: 'xsyx-rock', x1: '0', y1: '0', x2: '0', y2: '1' },
+            h('stop', { offset: '0%', stopColor: '#3f5a50' }),
+            h('stop', { offset: '100%', stopColor: '#1d2e29' })
+          ),
+          h('radialGradient', { id: 'xsyx-aura', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '0%', stopColor: '#f7dc92', stopOpacity: '0.55' }),
+            h('stop', { offset: '55%', stopColor: '#f7dc92', stopOpacity: '0.16' }),
+            h('stop', { offset: '100%', stopColor: '#f7dc92', stopOpacity: '0' })
+          ),
+          h('linearGradient', { id: 'xsyx-mist', x1: '0', y1: '0', x2: '1', y2: '0' },
+            h('stop', { offset: '0%', stopColor: '#fdf6e6', stopOpacity: '0' }),
+            h('stop', { offset: '50%', stopColor: '#fdf6e6', stopOpacity: '0.75' }),
+            h('stop', { offset: '100%', stopColor: '#fdf6e6', stopOpacity: '0' })
+          )
+        ),
+        // 天空
+        h('rect', { x: 0, y: 0, width: 960, height: 330, fill: 'url(#xsyx-sky)' }),
+        // 日晕与太阳
+        h('circle', { cx: 676, cy: 98, r: 122, fill: 'url(#xsyx-halo)' }),
+        h('circle', { cx: 676, cy: 98, r: 46, fill: 'url(#xsyx-sun)' }),
+        // 流云
+        h('g', { className: 'xsyx-cloud-1', fill: '#fbf4e4' },
+          h('ellipse', { cx: 198, cy: 88, rx: 66, ry: 7, opacity: 0.55 }),
+          h('ellipse', { cx: 232, cy: 79, rx: 42, ry: 6, opacity: 0.45 }),
+          h('ellipse', { cx: 118, cy: 96, rx: 34, ry: 5, opacity: 0.4 }),
+          h('ellipse', { cx: 792, cy: 152, rx: 52, ry: 6, opacity: 0.38 }),
+          h('ellipse', { cx: 832, cy: 144, rx: 30, ry: 5, opacity: 0.3 })
+        ),
+        // 飞鸟
+        h('g', { fill: 'none', stroke: '#58695e', strokeWidth: 1.6, strokeLinecap: 'round', opacity: 0.6 },
+          h('path', { d: 'M 372 74 q 9 -9 18 0 q 9 -9 18 0' }),
+          h('path', { d: 'M 420 96 q 7 -7 14 0 q 7 -7 14 0' }),
+          h('path', { d: 'M 340 104 q 5 -5 10 0 q 5 -5 10 0' })
+        ),
+        // 远山
+        h('path', {
+          d: 'M 0 214 L 64 178 L 112 196 L 168 150 L 224 190 L 286 132 L 338 176 L 398 148 L 452 186 L 514 142 L 572 182 L 632 158 L 700 196 L 760 166 L 826 200 L 884 172 L 960 206 L 960 330 L 0 330 Z',
+          fill: 'url(#xsyx-far)', opacity: 0.6,
+        }),
+        // 中景山
+        h('path', {
+          d: 'M 0 252 C 40 238 70 210 104 214 C 140 218 160 246 196 242 C 238 236 262 194 302 200 C 338 206 356 238 392 236 C 430 232 470 204 508 214 C 548 224 560 246 604 240 C 646 234 680 208 720 214 C 758 220 784 244 824 238 C 866 232 902 212 960 228 L 960 330 L 0 330 Z',
+          fill: 'url(#xsyx-mid)', opacity: 0.9,
+        }),
+        // 水面
+        h('path', {
+          d: 'M 0 288 C 160 276 320 292 480 284 C 640 276 800 292 960 282 L 960 330 L 0 330 Z',
+          fill: 'url(#xsyx-water)', opacity: 0.95,
+        }),
+        // 水纹
+        h('g', { fill: 'none', stroke: '#f2f6ec', strokeWidth: 1.4, strokeLinecap: 'round', opacity: 0.4 },
+          h('path', { d: 'M 80 318 q 26 -5 52 0' }),
+          h('path', { d: 'M 250 304 q 22 -4 44 0' }),
+          h('path', { d: 'M 640 312 q 26 -5 52 0' }),
+          h('path', { d: 'M 800 302 q 20 -4 40 0' })
+        ),
+        // 蒲团岩石
+        h('path', {
+          d: 'M 300 330 C 330 306 368 290 404 278 C 424 271 440 270 452 272 L 508 272 C 536 270 556 282 580 294 C 610 308 640 320 666 330 Z',
+          fill: 'url(#xsyx-rock)',
+        }),
+        // 打坐的修士
+        h('g', null,
+          h('circle', { className: 'xsyx-aura', cx: 480, cy: 190, r: 92, fill: 'url(#xsyx-aura)' }),
+          h('circle', { className: 'xsyx-halo', cx: 480, cy: 188, r: 58, fill: 'none', stroke: '#f0d489', strokeWidth: 3, opacity: 0.55 }),
+          h('ellipse', { cx: 480, cy: 270, rx: 58, ry: 8, fill: '#14201d', opacity: 0.45 }),
+          h('path', { d: 'M 430 268 C 446 254 466 252 480 256 C 494 252 514 254 530 268 C 520 278 500 280 480 278 C 460 280 440 278 430 268 Z', fill: '#1d2b27' }),
+          h('path', { d: 'M 452 266 C 452 240 458 222 470 214 C 475 211 485 211 490 214 C 502 222 508 240 508 266 C 496 272 464 272 452 266 Z', fill: '#24332e' }),
+          h('path', { d: 'M 466 218 C 470 238 475 252 480 264 C 485 252 490 238 494 218', fill: 'none', stroke: '#b4453a', strokeWidth: 3.5, strokeLinecap: 'round', opacity: 0.85 }),
+          h('circle', { cx: 455, cy: 262, r: 5.5, fill: '#2f403a' }),
+          h('circle', { cx: 505, cy: 262, r: 5.5, fill: '#2f403a' }),
+          h('circle', { cx: 480, cy: 194, r: 17, fill: '#22302b' }),
+          h('circle', { cx: 480, cy: 176, r: 6.5, fill: '#22302b' }),
+          h('line', { x1: 473, y1: 176, x2: 487, y2: 176, stroke: '#d9b36a', strokeWidth: 2, strokeLinecap: 'round' }),
+          h('g', { fill: 'none', stroke: '#e6d6b4', strokeWidth: 1.4, strokeLinecap: 'round', opacity: 0.85 },
+            h('path', { d: 'M 472.5 196 q 3 2.4 6 0' }),
+            h('path', { d: 'M 481.5 196 q 3 2.4 6 0' })
+          )
+        ),
+        // 雾气
+        h('ellipse', { cx: 480, cy: 266, rx: 390, ry: 20, fill: 'url(#xsyx-mist)', opacity: 0.6 }),
+        h('ellipse', { cx: 200, cy: 276, rx: 230, ry: 13, fill: 'url(#xsyx-mist)', opacity: 0.45 }),
+        // 摸鱼的锦鲤
+        h('g', { transform: 'translate(150 306)' },
+          h('g', { className: 'xsyx-koi' },
+            h('ellipse', { cx: 0, cy: 0, rx: 13, ry: 5, fill: '#d98a3d' }),
+            h('path', { d: 'M 11 0 L 22 -6 L 19 0 L 22 6 Z', fill: '#e2a052' }),
+            h('path', { d: 'M -2 -4 q 4 -5 8 -3', fill: 'none', stroke: '#e2a052', strokeWidth: 2, strokeLinecap: 'round' }),
+            h('circle', { cx: -8, cy: -1.2, r: 1.2, fill: '#3a2a18' }),
+            h('ellipse', { cx: 0, cy: 10, rx: 19, ry: 3, fill: 'none', stroke: '#f4efe2', strokeWidth: 1.2, opacity: 0.35 })
+          )
+        ),
+        // 岸边芦苇
+        h('g', { fill: 'none', stroke: '#2f4a40', strokeWidth: 2, strokeLinecap: 'round', opacity: 0.8 },
+          h('g', { className: 'xsyx-reed' },
+            h('path', { d: 'M 70 330 C 72 300 80 286 92 272' }),
+            h('path', { d: 'M 86 330 C 84 304 78 292 72 284' }),
+            h('path', { d: 'M 100 330 C 102 310 112 298 118 288' })
+          ),
+          h('g', { className: 'xsyx-reed', style: { animationDelay: '1.2s' } },
+            h('path', { d: 'M 884 330 C 882 304 874 290 862 276' }),
+            h('path', { d: 'M 898 330 C 900 308 906 296 912 286' }),
+            h('path', { d: 'M 868 330 C 868 312 862 300 856 292' })
+          )
+        )
+      )
+    }
+
+    function Hero({ snap }) {
+      const active = snap.activeTasks > 0
+      const particles = [[12, '0s', 5], [26, '1.4s', 3], [44, '2.6s', 4], [58, '0.8s', 6], [72, '2.1s', 3], [84, '3.2s', 5], [36, '3.8s', 3]]
+      return h('section', { className: 'xsyx-hero', 'aria-label': '洞府画卷' },
+        h(Scene),
+        h('div', { className: 'xsyx-particles', 'aria-hidden': 'true' },
+          particles.map((p, i) => h('span', {
+            key: i,
+            style: { left: p[0] + '%', animationDelay: p[1], width: p[2] + 'px', height: p[2] + 'px' },
+          }))
+        ),
+        h('div', { className: 'xsyx-hero-top' },
+          h('span', { className: 'xsyx-chip' }, h('span', { className: 'xsyx-chip-dot' }), '听雨洞 · ' + snap.realm.name),
+          h('span', { className: 'xsyx-chip ' + (active ? 'xsyx-chip-hot' : '') }, active ? '任务中 · 双倍修炼' : '吐纳中')
+        ),
+        h('div', { className: 'xsyx-hero-caption', 'aria-hidden': 'true' }, '一呼一吸，皆是修为')
+      )
+    }
+
+    function RealmStrip({ snap }) {
+      const r = snap.realm
+      const pct = percent(r.progress)
+      return h('section', { className: 'xsyx-realm xsyx-card' },
+        h('div', { className: 'xsyx-realm-id' },
+          h('div', { className: 'xsyx-eyebrow' }, '当前境界'),
+          h('div', { className: 'xsyx-realm-name' }, r.name, h('span', { className: 'xsyx-realm-idx' }, '第 ' + (r.index + 1) + ' 境'))
+        ),
+        h('div', { className: 'xsyx-realm-bar-wrap' },
+          h('div', { className: 'xsyx-bar-row' },
+            h('span', null, '修为 ', h('strong', null, fmtNum(snap.xp))),
+            h('span', null, r.next ? '距 ' + r.next.name + ' 还差 ' + fmtNum(r.toNext) : '已臻圆满')
+          ),
+          h('div', {
+            className: 'xsyx-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100,
+            'aria-valuenow': pct, 'aria-label': '境界进度',
+          }, h('div', { className: 'xsyx-bar-fill', style: { width: pct + '%' } })),
+          h('div', { className: 'xsyx-bar-foot' }, r.next ? ('下一境 · ' + r.next.name + '（' + fmtNum(r.next.at) + ' 修为）') : '逍遥自在，修为仍在累积')
+        )
+      )
+    }
+
+    function StatCard({ icon, label, value, unit, sub }) {
+      return h('div', { className: 'xsyx-stat xsyx-card' },
+        h('div', { className: 'xsyx-stat-label' }, h('span', { className: 'xsyx-stat-glyph', 'aria-hidden': 'true' }, icon), label),
+        h('div', { className: 'xsyx-stat-value' }, value, unit ? h('span', { className: 'xsyx-stat-unit' }, unit) : null),
+        sub ? h('div', { className: 'xsyx-stat-sub' }, sub) : null
+      )
+    }
+
+    function EmptyState({ glyph, title, text }) {
+      return h('div', { className: 'xsyx-empty' },
+        h('div', { className: 'xsyx-empty-glyph', 'aria-hidden': 'true' }, glyph),
+        h('div', { className: 'xsyx-empty-title' }, title),
+        h('div', { className: 'xsyx-empty-text' }, text)
+      )
+    }
+
+    function HomeTab({ snap }) {
+      const t = snap.today
+      const totals = snap.totals
+      const c = snap.consts
+      const tasks = snap.recentTasks || []
+      const tips = [
+        ['自动修炼', 'Harness 开着就在打坐：每 ' + seconds(c.tickMs) + ' 秒 +' + c.tickXp + ' 修为；断开或休眠最多补 ' + hours(c.offlineCapMs) + ' 小时。'],
+        ['任务双倍', '任务执行期间打坐收益 ×2；任务完成时的历练结算也 ×2。'],
+        ['随机奇遇', '完成任务有 ' + Math.round(c.triggerChance * 100) + '% 概率触发奇遇（连续 ' + c.pity + ' 次未触发则下一次必出），修为在动态区间内随机取整。算法见「奇遇簿」。'],
+      ]
+      return h(React.Fragment, null,
+        h(Hero, { snap }),
+        h(RealmStrip, { snap }),
+        h('div', { className: 'xsyx-stats' },
+          h(StatCard, {
+            icon: '今', label: '今日修为', value: fmtNum(t.xp),
+            sub: '打坐 ' + fmtNum(t.idle) + ' · 历练 ' + fmtNum(t.task) + ' · 奇遇 ' + fmtNum(t.event),
+          }),
+          h(StatCard, { icon: '续', label: '连续修炼', value: fmtNum(snap.streak.current), unit: '天', sub: '最长 ' + snap.streak.best + ' 天' }),
+          h(StatCard, { icon: '炼', label: '完成任务', value: fmtNum(totals.tasks), unit: '次', sub: '历练结算 ×2' }),
+          h(StatCard, {
+            icon: '缘', label: '奇遇降临', value: fmtNum(totals.events), unit: '次',
+            sub: totals.pending > 0 ? '待收机缘 ' + totals.pending + ' 份' : '机缘随任务而至',
+          })
+        ),
+        h('div', { className: 'xsyx-cols' },
+          h('section', { className: 'xsyx-card xsyx-list-card' },
+            h('div', { className: 'xsyx-card-head' },
+              h('h2', { className: 'xsyx-h2' }, '最近历练'),
+              h('span', { className: 'xsyx-hint' }, '任务完成自动结算')
+            ),
+            tasks.length === 0
+              ? h(EmptyState, { glyph: '静', title: '尚无历练记录', text: '去完成一个任务吧，历练与奇遇都会记在这里。' })
+              : h('ul', { className: 'xsyx-task-list' }, tasks.map((task) => h('li', { key: task.id, className: 'xsyx-task' },
+                  h('span', { className: 'xsyx-task-dot', 'aria-hidden': 'true' }),
+                  h('div', { className: 'xsyx-task-main' },
+                    h('div', { className: 'xsyx-task-label' }, task.label),
+                    h('div', { className: 'xsyx-task-meta' }, '用时 ' + fmtDuration(task.durationMs) + ' · 调用工具 ' + task.tools + ' 次')
+                  ),
+                  h('div', { className: 'xsyx-task-xp' },
+                    h('span', { className: 'xsyx-task-xp-main' }, '+' + fmtNum(task.xp)),
+                    h('span', { className: 'xsyx-task-xp-tag' }, '×2')
+                  )
+                )))
+          ),
+          h('section', { className: 'xsyx-card xsyx-tips-card' },
+            h('div', { className: 'xsyx-card-head' }, h('h2', { className: 'xsyx-h2' }, '修行心法')),
+            h('ol', { className: 'xsyx-tips' }, tips.map((tip, i) => h('li', { key: i },
+              h('span', { className: 'xsyx-tip-no', 'aria-hidden': 'true' }, String(i + 1)),
+              h('div', null,
+                h('div', { className: 'xsyx-tip-title' }, tip[0]),
+                h('div', { className: 'xsyx-tip-text' }, tip[1])
+              )
+            ))),
+            h('div', { className: 'xsyx-save-note' }, '洞府自动存档 · 关闭面板也会继续打坐')
+          )
+        )
+      )
+    }
+
+    function CalendarTab({ snap }) {
+      const cal = snap.calendar
+      const [selected, setSelected] = useState(cal.today)
+      useEffect(() => {
+        if (!cal.days.some((d) => d.date === selected)) setSelected(cal.today)
+      }, [cal.today])
+      const day = cal.days.find((d) => d.date === selected) || cal.days[cal.days.length - 1]
+      const colStyle = { gridTemplateColumns: 'repeat(' + cal.weeks + ', var(--cell))' }
+      return h(React.Fragment, null,
+        h('div', { className: 'xsyx-stats' },
+          h(StatCard, { icon: '年', label: cal.year.year + ' 年修为', value: fmtNum(cal.year.xp) }),
+          h(StatCard, { icon: '修', label: '本年修炼天数', value: fmtNum(cal.year.activeDays), unit: '天' }),
+          h(StatCard, { icon: '续', label: '当前连续', value: fmtNum(cal.streak.current), unit: '天', sub: '最长 ' + cal.streak.best + ' 天' }),
+          h(StatCard, { icon: '今', label: '今日修为', value: fmtNum(snap.today.xp), sub: '打坐 ' + fmtNum(snap.today.idle) + ' · 历练 ' + fmtNum(snap.today.task) + ' · 奇遇 ' + fmtNum(snap.today.event) })
+        ),
+        h('section', { className: 'xsyx-card xsyx-cal-card' },
+          h('div', { className: 'xsyx-card-head' },
+            h('h2', { className: 'xsyx-h2' }, '修仙日历'),
+            h('span', { className: 'xsyx-hint' }, '近一年 · 点格子看当日明细')
+          ),
+          h('div', { className: 'xsyx-cal' },
+            h('div', { className: 'xsyx-cal-scroll' },
+              h('div', { className: 'xsyx-cal-inner' },
+                h('div', { className: 'xsyx-cal-months-row' },
+                  h('div', { className: 'xsyx-cal-spacer' }),
+                  h('div', { className: 'xsyx-cal-months', style: colStyle },
+                    (cal.monthLabels || []).map((m) => h('div', { key: m.col + '-' + m.label, className: 'xsyx-cal-month', style: { gridColumn: (m.col + 1) } }, m.label))
+                  )
+                ),
+                h('div', { className: 'xsyx-cal-body' },
+                  h('div', { className: 'xsyx-cal-weekdays', 'aria-hidden': 'true' },
+                    cal.rowLabels.map((r, i) => h('span', { key: i }, r))
+                  ),
+                  h('div', { className: 'xsyx-cal-grid', role: 'group', 'aria-label': '修仙日历' },
+                    cal.days.map((d) => h('button', {
+                      key: d.date,
+                      type: 'button',
+                      className: 'xsyx-cal-cell lv' + d.level + (d.date === cal.today ? ' is-today' : '') + (d.date === selected ? ' is-sel' : ''),
+                      title: cnDate(d.date) + ' · 修为 ' + fmtNum(d.xp),
+                      'aria-label': cnDate(d.date) + weekdayOf(d.date) + '，修为 ' + d.xp + (d.date === selected ? '，已选中' : ''),
+                      'aria-pressed': d.date === selected,
+                      onClick: () => setSelected(d.date),
+                    }))
+                  )
+                )
+              )
+            ),
+            h('div', { className: 'xsyx-cal-foot' },
+              h('span', { className: 'xsyx-hint' }, '颜色越深，表示当天获得的修为越多'),
+              h('div', { className: 'xsyx-cal-legend', 'aria-hidden': 'true' },
+                h('span', null, '少'),
+                [0, 1, 2, 3, 4].map((lv) => h('span', { key: lv, className: 'xsyx-cal-cell lv' + lv })),
+                h('span', null, '多')
+              )
+            ),
+            h('div', { className: 'xsyx-day-detail', 'aria-live': 'polite' },
+              h('div', { className: 'xsyx-day-date' },
+                h('div', { className: 'xsyx-day-dnum' }, cnDate(day.date), day.date === cal.today ? h('span', { className: 'xsyx-today-tag' }, '今天') : null),
+                h('div', { className: 'xsyx-day-week' }, weekdayOf(day.date))
+              ),
+              h('div', { className: 'xsyx-day-xp' },
+                h('span', { className: 'xsyx-day-xp-label' }, '当日修为'),
+                h('strong', null, '+' + fmtNum(day.xp))
+              ),
+              h('div', { className: 'xsyx-day-chips' },
+                h('span', { className: 'xsyx-day-chip' }, '打坐 ', h('b', null, fmtNum(day.idle))),
+                h('span', { className: 'xsyx-day-chip' }, '历练 ', h('b', null, fmtNum(day.task))),
+                h('span', { className: 'xsyx-day-chip' }, '奇遇 ', h('b', null, fmtNum(day.event))),
+                h('span', { className: 'xsyx-day-chip' }, '完成任务 ', h('b', null, fmtNum(day.tasks)), ' 次')
+              ),
+              day.xp === 0 ? h('div', { className: 'xsyx-day-note' }, '这一天只摸了鱼，没有修炼记录。') : null
+            )
+          )
+        )
+      )
+    }
+
+    function AlgorithmCard({ consts }) {
+      const c = consts
+      return h('section', { className: 'xsyx-card xsyx-algo' },
+        h('div', { className: 'xsyx-card-head' }, h('h2', { className: 'xsyx-h2' }, '机缘算法')),
+        h('ol', { className: 'xsyx-algo-list' },
+          h('li', null,
+            h('b', null, '历练基数 B'),
+            h('span', { className: 'xsyx-formula' }, 'B = ' + c.eventBase + ' + floor(秒数 ÷ 6) + 2 × 工具数'),
+            '秒数取 1~1800，工具数取 0~200。'
+          ),
+          h('li', null,
+            h('b', null, '境界倍率 M'),
+            h('span', { className: 'xsyx-formula' }, 'M = 1 + ' + c.realmFactor + ' × 境界序号'),
+            '序号从 0（凡人）起算，共 12 境。'
+          ),
+          h('li', null,
+            h('b', null, '机缘系数 K'),
+            h('span', { className: 'xsyx-formula' }, 'K ∈ [' + c.luckMin + ', ' + c.luckMax + ']'),
+            '每类奇遇自带一个 K 区间，在区间内均匀取值并保留两位小数。'
+          ),
+          h('li', null,
+            h('b', null, '动态区间 [lo, hi]'),
+            h('span', { className: 'xsyx-formula' }, 'C = B × M × K；lo = round(' + c.spreadLo + 'C)，hi = round(' + c.spreadHi + 'C)'),
+            '本次奇遇的修为 = 在 [lo, hi] 内均匀随机取一个整数。'
+          ),
+          h('li', null,
+            h('b', null, '任务历练'),
+            h('span', { className: 'xsyx-formula' }, '基数 = clamp(round(8 + 秒数 ÷ 10 + 1.5 × 工具数), ' + c.taskXpMin + ', ' + c.taskXpMax + ')'),
+            '实际结算 = 基数 × 2；任务执行期间每 ' + seconds(c.tickMs) + ' 秒的打坐收益同样 ×2。奇遇奖励是额外机缘，不再叠加倍率。'
+          )
+        ),
+        h('div', { className: 'xsyx-algo-note' }, '奇遇在任务正常完成时判定：有 ' + Math.round(c.triggerChance * 100) + '% 概率降临；连续 ' + c.pity + ' 次未降临，则下一次必定降临。')
+      )
+    }
+
+    function EventsTab({ snap }) {
+      const events = snap.events || []
+      return h('div', { className: 'xsyx-events-layout' },
+        h('section', { className: 'xsyx-card xsyx-events-card' },
+          h('div', { className: 'xsyx-card-head' },
+            h('h2', { className: 'xsyx-h2' }, '奇遇簿'),
+            h('span', { className: 'xsyx-hint' }, '共 ' + fmtNum(snap.totals.events) + ' 次 · 最新在前')
+          ),
+          events.length === 0
+            ? h(EmptyState, { glyph: '缘', title: '机缘未到', text: '完成任务时奇遇会自己找上门来。先把眼前的事做好，剩下的交给天意。' })
+            : h('div', null, events.map((ev) => h('article', { key: ev.id, className: 'xsyx-event' },
+                h('div', { className: 'xsyx-event-seal', 'aria-hidden': 'true' }, ev.glyph),
+                h('div', { className: 'xsyx-event-body' },
+                  h('div', { className: 'xsyx-event-head' },
+                    h('span', { className: 'xsyx-event-title' }, ev.title),
+                    h('span', { className: 'xsyx-event-when' }, fmtWhen(ev.at, snap.now))
+                  ),
+                  h('p', { className: 'xsyx-event-text' }, ev.text),
+                  h('div', { className: 'xsyx-event-src' }, '来自任务：' + ev.source + ' · 基数 ' + ev.base + ' × 倍率 ' + ev.realmMul + ' × 机缘 ' + ev.luck)
+                ),
+                h('div', { className: 'xsyx-event-reward' },
+                  h('span', { className: 'xsyx-event-amount' }, '+' + fmtNum(ev.reward)),
+                  h('span', { className: 'xsyx-event-range' }, '区间 ' + ev.lo + ' ~ ' + ev.hi)
+                )
+              )))
+        ),
+        h(AlgorithmCard, { consts: snap.consts })
+      )
+    }
+
+    function EventModal({ event, pendingCount, onAck, busy, error }) {
+      return h('div', { className: 'xsyx-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': '奇遇：' + event.title },
+        h('div', { className: 'xsyx-modal' },
+          h('div', { className: 'xsyx-modal-glow', 'aria-hidden': 'true' }),
+          h('div', { className: 'xsyx-modal-ribbon' }, '奇 遇 · 机 缘 降 临'),
+          h('div', { className: 'xsyx-modal-seal', 'aria-hidden': 'true' }, event.glyph),
+          h('h2', { className: 'xsyx-modal-title' }, event.title),
+          h('p', { className: 'xsyx-modal-text' }, event.text),
+          h('div', { className: 'xsyx-modal-reward' },
+            h('span', { className: 'xsyx-modal-plus' }, '+'),
+            h('span', { className: 'xsyx-modal-num' }, fmtNum(event.reward)),
+            h('span', { className: 'xsyx-modal-unit' }, '修为')
+          ),
+          h('div', { className: 'xsyx-modal-range' }, '机缘区间 ' + event.lo + ' ~ ' + event.hi + ' · 本次取 ' + event.reward),
+          h('div', { className: 'xsyx-modal-source' }, '来自任务：', h('span', null, event.source)),
+          error ? h('div', { className: 'xsyx-modal-error', role: 'alert' }, error) : null,
+          h('button', {
+            type: 'button', className: 'xsyx-btn', onClick: () => onAck(event.id),
+            disabled: busy, autoFocus: true,
+          }, busy ? '收下中…' : '收下这份机缘'),
+          pendingCount > 1 ? h('div', { className: 'xsyx-modal-queue' }, '还有 ' + (pendingCount - 1) + ' 份机缘在排队') : null
+        )
+      )
+    }
+
+    /* ---------------- 主面板 ---------------- */
+    function Panel() {
+      const [snap, setSnap] = useState(null)
+      const [tab, setTab] = useState('home')
+      const [error, setError] = useState(null)
+      const [actionError, setActionError] = useState(null)
+      const [acking, setAcking] = useState(false)
+
+      useEffect(() => {
+        let stopped = false
+        let timer = null
+        const load = async () => {
+          try {
+            const data = await postJson(API_STATE, {})
+            if (stopped) return
+            if (data && data.ok && data.snapshot) {
+              setSnap(data.snapshot)
+              setError(null)
+            } else {
+              setError('洞府暂时没有回应')
+            }
+          } catch (e) {
+            if (!stopped) setError(String((e && e.message) || e))
+          }
+          if (!stopped) timer = setTimeout(load, POLL_MS)
+        }
+        load()
+        return () => {
+          stopped = true
+          if (timer) clearTimeout(timer)
+        }
+      }, [])
+
+      const ack = useCallback(async (id) => {
+        setAcking(true)
+        setActionError(null)
+        try {
+          const data = await postJson(API_ACTION, { action: 'ack', id })
+          if (data && data.ok && data.snapshot) setSnap(data.snapshot)
+          else setActionError('确认失败，请再试一次')
+        } catch (e) {
+          setActionError('确认失败：' + String((e && e.message) || e))
+        } finally {
+          setAcking(false)
+        }
+      }, [])
+
+      if (!snap) {
+        return h('div', { className: 'xsyx-root' },
+          h('style', null, CSS),
+          h('div', { className: 'xsyx-boot' },
+            h('div', { className: 'xsyx-boot-seal', 'aria-hidden': 'true' }, '修'),
+            h('div', { className: 'xsyx-boot-text' }, error ? '洞府暂时连不上，正在重试…' : '正在推开洞府的门…')
+          )
+        )
+      }
+
+      const active = snap.activeTasks > 0
+      const tabs = [
+        { key: 'home', label: '洞府' },
+        { key: 'calendar', label: '修仙日历' },
+        { key: 'events', label: '奇遇簿', badge: snap.totals.pending },
+      ]
+      const pending = snap.pendingEvents && snap.pendingEvents.length > 0 ? snap.pendingEvents[0] : null
+
+      return h('div', { className: 'xsyx-root' },
+        h('style', null, CSS),
+        h('div', { className: 'xsyx-page' },
+          h('header', { className: 'xsyx-head' },
+            h('div', { className: 'xsyx-brand' },
+              h('div', { className: 'xsyx-seal', 'aria-hidden': 'true' }, '修'),
+              h('div', null,
+                h('h1', { className: 'xsyx-title' }, '修身养性'),
+                h('p', { className: 'xsyx-sub' }, '洞府已开 · 摸鱼亦是修行')
+              )
+            ),
+            h('div', { className: 'xsyx-head-side' },
+              h('div', { className: 'xsyx-status' + (active ? ' is-active' : ''), role: 'status' },
+                h('span', { className: 'xsyx-status-dot', 'aria-hidden': 'true' }),
+                active
+                  ? '任务进行中 · 打坐收益 ×' + Math.round(snap.perTick / Math.max(1, snap.consts.tickXp))
+                  : '打坐中 · 每 ' + seconds(snap.tickMs) + ' 秒 +' + snap.perTick + ' 修为'
+              ),
+              error ? h('div', { className: 'xsyx-head-error', role: 'alert' }, '连接中断，正在重试…') : null
+            )
+          ),
+          h('nav', { className: 'xsyx-tabs', role: 'tablist', 'aria-label': '修身养性' },
+            tabs.map((t) => h('button', {
+              key: t.key, type: 'button', role: 'tab', className: 'xsyx-tab',
+              'aria-selected': tab === t.key, onClick: () => setTab(t.key),
+            }, t.label, t.badge > 0 ? h('span', { className: 'xsyx-tab-badge', 'aria-label': t.badge + ' 份待收机缘' }, t.badge > 9 ? '9+' : String(t.badge)) : null))
+          ),
+          h('main', null,
+            tab === 'home' ? h(HomeTab, { snap }) : null,
+            tab === 'calendar' ? h(CalendarTab, { snap: snap }) : null,
+            tab === 'events' ? h(EventsTab, { snap: snap }) : null
+          ),
+          h('div', { className: 'xsyx-foot' }, '自动存档 · 每 ' + seconds(snap.consts.tickMs) + ' 秒自动积累修为')
+        ),
+        pending ? h(EventModal, {
+          key: pending.id, event: pending, pendingCount: snap.totals.pending,
+          onAck: ack, busy: acking, error: actionError,
+        }) : null
+      )
+    }
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PLUGIN_ID }, Panel))
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist', id: PLUGIN_ID, order: 15, label: '修身养性',
+        }, Icon))
+      },
+    }
+  },
+})
