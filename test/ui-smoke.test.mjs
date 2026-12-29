@@ -296,7 +296,8 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
     assert.doesNotMatch(after, /开始修炼/, '0.5.0 起不再需要第二个「开始修炼」按钮')
     assert.doesNotMatch(after, /暂停修炼|继续修炼|停止修炼/, '没有修炼开关：不渲染暂停/继续按钮')
     assert.match(after, /洞府经营/)
-    assert.match(after, /当前修为/, '经营区展示经验条上的当前修为')
+    assert.match(after, /本层进度 0 \/ 139/, '进度条只统计当前小境界：新开局从本层起点 0 开始')
+    assert.match(after, /本层进度可花/, '经营区展示当前小境界进度条里可支配的修为')
     assert.doesNotMatch(after, /可用修为|进度条修为/, '旧口径的「可用修为 / 进度条修为」说法不再出现')
     assert.match(after, /升级 · 100 修为/)
     assert.equal(find((n) => n.tag === 'button' && /暂停|继续|开始修炼/.test(textOf(n))), undefined)
@@ -341,7 +342,6 @@ test('面板：突破成功与失败的结果都会常驻显示且不重复，�
   const state = game.createInitialState(NOW)
   game.completeSetup(state, { name: '小蓝', locationId: 'yunhai', talentId: 'guomu', now: NOW })
   state.xp = game.REALMS[0].endAt
-  state.peakXp = state.xp
   state.breakthrough = { fails: 0, attempts: 0, success: 0 }
   let roll = 0
   const snap = () => game.buildSnapshot(state, { now: NOW, activeTasks: 0 })
@@ -399,7 +399,6 @@ test('面板：突破成功与失败的结果都会常驻显示且不重复，�
 
   // 3) 失败：清空本境进度条，结果条仍应常驻并给出下次成功率
   state.xp = game.REALMS[1].endAt
-  state.peakXp = state.xp
   roll = 0.999
   r.mount(main.comp)
   await r.settle()

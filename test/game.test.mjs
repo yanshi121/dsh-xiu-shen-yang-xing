@@ -378,7 +378,7 @@ test('attemptBreakthrough：成功进入下一境；未圆满/已满级/未开�
   assert.equal(res.success, true)
   assert.equal(res.to, '筑基期')
   assert.equal(state.xp, 2001)
-  assert.equal(state.peakXp, 2001, '突破成功后境界保底同步到新境界')
+  assert.equal(realmOf(state.xp).index, 1, '突破成功后境界直接由新修为决定')
   assert.equal(state.breakthrough.attempts, 1)
   assert.equal(state.breakthrough.success, 1)
   assert.equal(state.breakthrough.fails, 0)
@@ -414,7 +414,7 @@ test('attemptBreakthrough：失败清空本境进度条（回到本境一层、�
   assert.equal(res.to, '金丹期')
   assert.equal(res.lost, 3999, '损失的是本境进度条里的全部进度（6000 → 2001）')
   assert.equal(state.xp, 2001, '本境进度清零：起点是开区间，保留 1 点留在筑基期')
-  assert.equal(state.peakXp, 2001, '突破失败时境界保底一起重置（唯一会掉回本境一层的情况）')
+  assert.equal(state.peakXp, undefined, '0.6.0 不再保存境界保底')
   assert.equal(state.breakthrough.fails, 1)
   assert.equal(state.breakthrough.attempts, 1)
   assert.equal(state.breakthrough.success, 0)
@@ -652,9 +652,9 @@ test('computeStreaks：今天没修但昨天修过，连续天数仍保留', () 
 test('normalizeState：旧存档迁移（重新开局、旧经验记为基础、旧档不再有可用修为余额）与脏数据宽容读取', () => {
   const now = t0
   const empty = normalizeState(null, now)
-  assert.equal(empty.version, 5)
+  assert.equal(empty.version, 6)
   assert.equal(empty.xp, 0)
-  assert.equal(empty.peakXp, 0)
+  assert.equal(empty.peakXp, undefined)
   assert.equal(empty.wallet, undefined)
   assert.equal(empty.running, undefined)
   assert.equal(empty.setup, null)
@@ -677,11 +677,11 @@ test('normalizeState：旧存档迁移（重新开局、旧经验记为基础、
     recentTasks: [{ id: 't1', xp: 10, base: 5 }, 'junk'],
     missCount: -4,
   }, now)
-  assert.equal(s.version, 5)
+  assert.equal(s.version, 6)
   assert.equal(s.setup, null, '旧版没有开局设定 → 需要重新设置')
   assert.equal(s.running, undefined)
   assert.equal(s.xp, 12)
-  assert.equal(s.peakXp, 12, '旧档没有 peakXp 时取当前修为')
+  assert.equal(s.peakXp, undefined, '0.6.0 存档不再带境界保底字段')
   assert.equal(s.wallet, undefined, '不再有独立余额')
   assert.equal(s.lastTickAt, now)
   assert.deepEqual(s.daily['2026-12-28'], { idle: 2, task: 3, event: 1, base: 6, bonus: 0, xp: 6, tasks: 2 })
@@ -702,7 +702,7 @@ test('normalizeState：旧存档迁移（重新开局、旧经验记为基础、
   assert.equal(badSetup.setup, null)
   assert.equal(badSetup.xp, MAX_XP)
   assert.equal(badSetup.running, undefined)
-  assert.equal(badSetup.peakXp, MAX_XP)
+  assert.equal(badSetup.peakXp, undefined)
   assert.deepEqual(badSetup.daily['2026-12-28'], { idle: 7, task: 0, event: 0, base: 3, bonus: 4, xp: 7, tasks: 0 })
 
   // v2 存档完整往返
@@ -714,7 +714,7 @@ test('normalizeState：旧存档迁移（重新开局、旧经验记为基础、
   assert.deepEqual(round.setup, live.setup)
   assert.equal(round.running, undefined, '没有修炼开关，读档后照常自动修炼')
   assert.equal(live.running, undefined)
-  assert.equal(round.peakXp, live.peakXp, '境界保底随存档往返')
+  assert.equal(round.peakXp, undefined, '不再保存境界保底')
   assert.equal(round.wallet, undefined)
   assert.equal(round.setup.locationLevel, 1)
   assert.equal(round.setup.talentLevel, 1)
@@ -730,20 +730,25 @@ test('normalizeState：旧存档迁移（重新开局、旧经验记为基础、
   assert.equal(round.events[0].bonus, live.events[0].bonus)
   assert.equal(round.recentTasks[0].bonus, live.recentTasks[0].bonus)
 
-  // 升级花掉修为后：xp 变低，境界保底 peakXp 保留；读档往返不丢，境界 / 层不回退
+  // 升级只花本层进度条里的修为：花完停在本层起点，层 / 级不变，进度条归零；读档往返不丢
   const spent = zeroSetup(createInitialState(t0))
-  spent.xp = 2591
-  spent.peakXp = 2591
-  spent.setup.locationLevel = 5
+  spent.xp = 4216 // 筑基期六层：本层起点 3806，本层进度 410
+  spent.setup.locationLevel = 4
   assert.equal(upgrade(spent, 'location').ok, true)
-  assert.equal(spent.xp, 1936)
+  assert.equal(spent.xp, 3806)
   const round2 = normalizeState(JSON.parse(JSON.stringify(spent)), t0 + 1000)
-  assert.equal(round2.xp, 1936)
-  assert.equal(round2.peakXp, 2591)
+  assert.equal(round2.xp, 3806)
+  assert.equal(round2.peakXp, undefined)
   const snap2 = buildSnapshot(round2, { now: t0 + 2000 })
   assert.equal(snap2.realm.index, 1)
-  assert.equal(snap2.realm.layer, 2)
-  assert.equal(snap2.realm.level, 11)
+  assert.equal(snap2.realm.layer, 6)
+  assert.equal(snap2.realm.level, 15)
+  assert.equal(snap2.realm.progress, 0)
+
+  // 0.5.0 的 v5 存档带 peakXp：读档时把误花到本层起点以下的那段进度补回 peakXp，进度条与当前层重新对齐
+  const legacy = normalizeState({ version: 5, xp: 3214, peakXp: 3867, daily: {} }, now)
+  assert.equal(legacy.xp, 3867, 'v5 存档按 peakXp 退回多花的修为')
+  assert.equal(legacy.peakXp, undefined, '迁移后不再保留 peakXp')
 })
 
 test('buildSnapshot：开局信息、等级/突破信息、统计字段与常量完整', () => {
@@ -792,7 +797,7 @@ test('buildSnapshot：开局信息、等级/突破信息、统计字段与常量
   assert.equal(snap.bonusRate, 0.25)
   assert.equal(snap.totals.base, 2000)
   assert.equal(snap.totals.bonus, 0)
-  assert.equal(snap.spendable, 2000, '炼气期进度条里的 2000 都可升级，不扣境界之外的东西')
+  assert.equal(snap.spendable, 306, '九层圆满时本层进度 = 2000 − 本层起点 1694 = 306，可支配只算本层进度')
   assert.equal(snap.setup.location.canUpgrade, true)
   assert.equal(snap.setup.talent.canUpgrade, true)
   assert.equal(snap.today.base, 2000)
@@ -855,19 +860,22 @@ test('没有修炼开关：设定提交即自动修炼，任务照常结算历�
   assert.equal(state.wallet, undefined, '不再有独立钱包')
 })
 
-test('upgrade：花当前修为升级地点/天赋；进度回退但不掉级不掉层，累计与日历不变；不足、满级、未知类型、未开局均拒绝', () => {
+test('upgrade：只花当前小境界进度条里的修为；扣多少进度条退多少，花完停在本层起点，不掉层不掉级；累计与日历不变；不足、满级、未知类型、未开局均拒绝', () => {
   const fresh = createInitialState(t0)
   assert.equal(upgrade(fresh, 'location').error, 'setup_required')
   const state = zeroSetup(createInitialState(t0))
   tickAccrual(state, t0 + 3000 * 100) // 100 跳 → xp 100
   assert.equal(state.xp, 100)
+  assert.equal(spendableOf(state.xp), 100, '炼气期一层，本层进度 100 都可花')
   assert.equal(upgrade(state, 'nope').error, 'kind_invalid')
 
-  // 地点 Lv1→Lv2 花 100：直接从当前修为扣 100 → xp 归零；境界不回退；累计与日历不变；加成 +3%
+  // 地点 Lv1→Lv2 花 100：本层进度 100 刚好够 → xp 回到本层起点 0；层 / 级不变；累计与日历不变；加成 +3%
   const up = upgrade(state, 'location')
   assert.deepEqual(up, { ok: true, kind: 'location', level: 2, cost: 100 })
-  assert.equal(state.xp, 0, '升级扣当前修为')
-  assert.equal(realmOf(state.peakXp).level, 1, '花光修为也还在 Lv.1')
+  assert.equal(state.xp, 0, '升级扣本层进度条修为')
+  assert.equal(realmOf(state.xp).level, 1, '花光本层进度也还在 Lv.1')
+  assert.equal(realmOf(state.xp).layer, 1)
+  assert.equal(buildSnapshot(state, { now: t0 }).realm.progress, 0, '进度条回到本层起点')
   assert.equal(state.totalBase, 100, '累计基础修为是已入账统计，不因消耗回退')
   assert.equal(state.daily[localDate(t0)].base, 100, '日历记录不因消耗回退')
   assert.equal(state.setup.locationLevel, 2)
@@ -875,18 +883,20 @@ test('upgrade：花当前修为升级地点/天赋；进度回退但不掉级不
   assert.equal(locationBonusAt('tingyu', 2), 0.03)
   assert.equal(talentBonusAt('fangu', 2), 0.04)
 
-  // 当前修为不足
+  // 本层进度不够
   const poor = upgrade(state, 'location')
   assert.equal(poor.ok, false)
   assert.equal(poor.error, 'insufficient')
   assert.equal(poor.cost, 160)
   assert.equal(poor.spendable, 0)
-  assert.match(poor.message, /当前修为不足，还差 160/)
+  assert.match(poor.message, /本层进度修为不足，还差 160/)
   assert.equal(state.setup.locationLevel, 2)
-  // 天赋 Lv1→Lv2 花 150
-  state.xp = 150
+  // 天赋 Lv1→Lv2 花 150：炼气期四层（起点 479）攒到 629 → 本层进度 150 → 够升；花完回到 479，仍在四层
+  state.xp = 629
+  assert.equal(spendableOf(state.xp), 150)
   assert.deepEqual(upgrade(state, 'talent'), { ok: true, kind: 'talent', level: 2, cost: 150 })
-  assert.equal(state.xp, 0)
+  assert.equal(state.xp, 479)
+  assert.equal(realmOf(state.xp).layer, 4)
   assert.equal(bonusRateOf(state.setup), 0.03 + 0.04)
   // 满级
   state.setup.locationLevel = UPGRADE_MAX_LEVEL
@@ -897,48 +907,76 @@ test('upgrade：花当前修为升级地点/天赋；进度回退但不掉级不
   assert.equal(state.xp, 999999, '满级失败不扣修为')
   assert.equal(locationBonusAt('yunhai', UPGRADE_MAX_LEVEL), Number((0.15 + 9 * LOCATION_UPGRADE_STEP).toFixed(4)))
 
-  // 用户反馈的场景：修为 2,591（筑基期二层 Lv.11），地点 Lv.5→6 要 655 —— 以前可支配只有 590 升不了。
-  // 现在 655 能升；花完 xp 1936，但境界仍是筑基期、层仍是二层、Lv. 仍是 11，只是进度条回退。
+  // 口径：修为 2,591（筑基期二层，本层起点 2,278）→ 本层进度条只有 313。地点 Lv.5→6 要 655：
+  // 本层进度不够 655 → 按钮置灰、不能升，也不会扣修为。可支配的只是本层进度条的 313，不是总修为 2,591。
   const high = zeroSetup(createInitialState(t0))
   high.xp = 2591
-  high.peakXp = 2591
   high.setup.locationLevel = 5
   const beforeUp = buildSnapshot(high, { now: t0 })
   assert.equal(beforeUp.realm.name, '筑基期')
   assert.equal(beforeUp.realm.layer, 2)
   assert.equal(beforeUp.realm.level, 11)
-  assert.equal(beforeUp.spendable, 2591, '经验条上的当前修为都可花')
+  assert.equal(beforeUp.realm.layerProgressXp, 313)
+  assert.equal(beforeUp.spendable, 313, '可支配 = 本层进度条的 313')
   assert.equal(beforeUp.setup.location.upgradeCost, 655)
-  assert.equal(beforeUp.setup.location.canUpgrade, true, '2,591 修为能买得起 655 的升级')
+  assert.equal(beforeUp.setup.location.canUpgrade, false, '本层进度 313 不够 655，按钮置灰')
+  const refused = upgrade(high, 'location')
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error, 'insufficient')
+  assert.equal(refused.spendable, 313)
+  assert.match(refused.message, /本层进度修为不足，还差 342/)
+  assert.equal(high.xp, 2591, '不够不能升，不扣修为')
+  assert.equal(high.setup.locationLevel, 5)
+
+  // 攒到筑基期六层（起点 3,806）本层进度 410 ≥ 410 → 地点 Lv4→5 可升；
+  // 花完回到本层起点 3,806，仍在筑基期六层 Lv.15，进度条归零但不掉级、不掉层。
+  high.xp = 4216
+  high.setup.locationLevel = 4
+  const mid = buildSnapshot(high, { now: t0 })
+  assert.equal(mid.realm.layer, 6)
+  assert.equal(mid.realm.level, 15)
+  assert.equal(mid.spendable, 410)
+  assert.equal(mid.setup.location.upgradeCost, 410)
+  assert.equal(mid.setup.location.canUpgrade, true)
   assert.equal(upgrade(high, 'location').ok, true)
-  assert.equal(high.xp, 1936)
-  assert.equal(high.setup.locationLevel, 6)
+  assert.equal(high.xp, 3806, '扣 410，回到本层起点')
   const afterUp = buildSnapshot(high, { now: t0 })
   assert.equal(afterUp.realm.index, 1, '花掉修为不会掉境')
-  assert.equal(afterUp.realm.layer, 2, '也不会掉层')
-  assert.equal(afterUp.realm.level, 11, 'Lv. 不变')
-  assert.equal(afterUp.realm.progress, 0, '修为进度条回退（1936 低于本层起点 2278）')
-  assert.equal(afterUp.realm.toNext, 2597 - 1936, '距三层还差 661，要重新补回来')
-  assert.equal(afterUp.spendable, 1936, '剩余当前修为继续可支配')
-  // 补回修满后进度恢复：2597 回到三层
-  high.xp = 2597
+  assert.equal(afterUp.realm.layer, 6, '也不会掉层')
+  assert.equal(afterUp.realm.level, 15, 'Lv. 不变')
+  assert.equal(afterUp.realm.progress, 0, '进度条在本层起点归零，与层对齐')
+  assert.equal(afterUp.realm.layerProgressXp, 0)
+  assert.equal(afterUp.spendable, 0)
+  assert.equal(afterUp.setup.location.canUpgrade, false)
+  // 继续涨修为：数字与进度条同步上涨，不会出现「数字在涨、条一直是空」
+  high.xp = 3906
+  const growing = buildSnapshot(high, { now: t0 })
+  assert.equal(growing.realm.layer, 6, '仍在六层')
+  assert.equal(growing.realm.layerProgressXp, 100)
+  assert.ok(growing.realm.progress > 0, '本层进度条随修为回涨')
+  assert.equal(growing.spendable, 100)
+  // 跨到下一层：到 4,292 进七层，从该层起点重新计进度
+  high.xp = 4292
   const refilled = buildSnapshot(high, { now: t0 })
-  assert.equal(refilled.realm.layer, 3)
-  assert.equal(refilled.realm.level, 12)
-  assert.equal(refilled.realm.progress, 0, '刚跨进三层，从该层起点开始')
-  // 可支配额度 = 当前修为本身
+  assert.equal(refilled.realm.layer, 7)
+  assert.equal(refilled.realm.progress, 0, '刚跨进七层，从该层起点开始')
+  // 可支配额度 = 当前小境界进度条里的修为（xp − 本层起点）
   assert.equal(spendableOf(0), 0)
-  assert.equal(spendableOf(500), 500)
-  assert.equal(spendableOf(1999), 1999)
-  assert.equal(spendableOf(2000), 2000)
-  assert.equal(spendableOf(2001), 2001)
-  assert.equal(spendableOf(MAX_XP), MAX_XP)
+  assert.equal(spendableOf(138), 138)
+  assert.equal(spendableOf(139), 0, '升到二层，本层进度从 0 起算')
+  assert.equal(spendableOf(500), 21, '炼气期四层：500 − 479')
+  assert.equal(spendableOf(1999), 305, '炼气期九层：1999 − 1694')
+  assert.equal(spendableOf(2000), 306, '九层圆满仍属炼气期，本层起点 1694')
+  assert.equal(spendableOf(2001), 1, '突破后筑基期一层，从 2001 起算')
+  assert.equal(spendableOf(2278), 0, '筑基期二层起点')
+  assert.equal(spendableOf(2591), 313, '筑基期二层：2591 − 2278')
+  assert.equal(spendableOf(2597), 0, '筑基期三层起点')
+  assert.equal(spendableOf(MAX_XP), MAX_XP - REALMS[11].at - layerThresholds(11)[8], '满级时本层进度条里剩下的修为')
 })
 
 test('瓶颈期把修为花掉：境界保底不掉，但突破要等修为补满圆满线', () => {
   const state = zeroSetup(createInitialState(t0))
   state.xp = 2000 // 炼气期九层圆满
-  state.peakXp = 2000
   assert.equal(upgrade(state, 'location').ok, true)
   assert.equal(state.xp, 1900)
   let snap = buildSnapshot(state, { now: t0 })
@@ -958,9 +996,9 @@ test('瓶颈期把修为花掉：境界保底不掉，但突破要等修为补�
 
 test('升级带来的收益全部进入加成修为：日历颜色仍只按基础修为计算', () => {
   const state = zeroSetup(createInitialState(t0))
-  state.xp = 500
+  state.xp = 579 // 炼气期四层（起点 479），本层进度刚好 100
   assert.equal(upgrade(state, 'location').ok, true)
-  assert.equal(state.xp, 400, '升级扣 100 当前修为')
+  assert.equal(state.xp, 479, '升级扣 100 本层进度修为，回到本层起点')
   state.setup.talentLevel = 2 // +4% 天赋
   // 现在加成 3% + 4% = 7%：10 跳 → 基础 10，加成 0.7 → 0（进位保留）
   state.xp = 0
