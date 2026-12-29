@@ -3,7 +3,7 @@
  *
  * 职责：
  *  - 存档：%DSH_HOME%/xiu-shen-yang-xing/save.json（可用环境变量 XSYX_SAVE_PATH 或 config.saveFile 覆盖）
- *  - 修炼：没有开关。入道设定提交后，只要 Harness 开着就自动修炼，每 3 秒累积修为；
+ *  - 修炼：没有开关。入道设定提交后，只要 Harness 开着就自动修炼，每 5 秒累积修为；
  *    关闭 Harness 即停止，下次启动从此刻续上（不补算关闭期间的收益）
  *  - 任务事件：监听 session/event，任务进行中打坐收益 ×2，回合正常完成时结算历练（×2）并可能触发奇遇
  *  - HTTP 路由：/api/xiu-shen-yang-xing/state 与 /action，供 Client 面板轮询与确认奇遇

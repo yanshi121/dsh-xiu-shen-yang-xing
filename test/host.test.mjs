@@ -106,7 +106,7 @@ test('host：开局前不修炼、入道设定提交后自动修炼；任务双�
     onEvent(session, { type: 'turn/start', seq: 5, data: {} })
     onEvent(session, { type: 'tool/call', seq: 6, data: { name: 'read' } })
     onEvent(session, { type: 'todo/write', seq: 7, data: { todos: [{ content: '写一个测试', status: 'in_progress' }] } })
-    await new Promise((r) => setTimeout(r, 3900))
+    await new Promise((r) => setTimeout(r, 5600))
     const running = await callState()
     assert.equal(running.snapshot.running, undefined)
     assert.equal(running.snapshot.activeTasks, 1)

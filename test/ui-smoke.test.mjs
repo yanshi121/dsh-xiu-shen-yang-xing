@@ -292,7 +292,7 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
     assert.match(after, /洞府/)
     assert.match(after, /小蓝/)
     assert.match(after, /听雨洞|竹影小筑|灵泉谷|云海崖/)
-    assert.match(after, /打坐中 · 每 3 秒 \+/, '开启修行后立即自动打坐（没有开始按钮）')
+    assert.match(after, /打坐中 · 每 5 秒 \+/, '开启修行后立即自动打坐（没有开始按钮）')
     assert.doesNotMatch(after, /开始修炼/, '0.5.0 起不再需要第二个「开始修炼」按钮')
     assert.doesNotMatch(after, /暂停修炼|继续修炼|停止修炼/, '没有修炼开关：不渲染暂停/继续按钮')
     assert.match(after, /洞府经营/)

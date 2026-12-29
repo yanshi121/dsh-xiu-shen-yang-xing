@@ -1,6 +1,6 @@
 {
   "name": "dsh-xiu-shen-yang-xing",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "修身养性：DeepSeek Harness 摸鱼修仙插件。左侧栏入口，挂机自动修炼，任务经验双倍，任务完成触发奇遇，附带修仙日历。",
   "type": "module",
