@@ -3,8 +3,8 @@
  *
  * 职责：
  *  - 存档：%DSH_HOME%/xiu-shen-yang-xing/save.json（可用环境变量 XSYX_SAVE_PATH 或 config.saveFile 覆盖）
- *  - 手动开关的修炼：读档后 running=false，用户点「开始修炼」后才每 3 秒累积修为；不补算离线收益，
- *    插件重载 / 重新开启 Harness 后需重新点开始
+ *  - 修炼：入道设定页点「开启修行」提交即自动开始，每 3 秒累积修为；之后可手动暂停/继续。
+ *    读到已开局的存档（含旧档）自动开始；每次启动不补算离线收益
  *  - 任务事件：监听 session/event，任务进行中打坐收益 ×2，回合正常完成且修炼中时结算历练（×2）并可能触发奇遇
  *  - HTTP 路由：/api/xiu-shen-yang-xing/state 与 /action，供 Client 面板轮询与确认奇遇
  */
@@ -89,7 +89,7 @@ export function apply(ctx, config = {}) {
     return gained
   }
 
-  // 启动不结算离线收益：读档后 running=false，必须由用户点「开始修炼」才开始计时。顺手落盘一次以完成旧档迁移。
+  // 启动不结算离线收益：把 lastTickAt 对齐到此刻。已开局的存档读档即 running=true（自动开始）。顺手落盘一次以完成旧档迁移。
   {
     state.lastTickAt = Date.now()
     persist()

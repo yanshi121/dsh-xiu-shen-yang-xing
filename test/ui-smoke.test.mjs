@@ -271,12 +271,12 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
     assert.match(setupText, /随机天赋/)
     assert.match(setupText, /随机地点/)
     assert.match(setupText, /再换一处/)
-    assert.match(setupText, /建立洞府/)
-    assert.doesNotMatch(setupText, /开启修行/)
+    assert.match(setupText, /开启修行/)
+    assert.doesNotMatch(setupText, /建立洞府/)
     assert.ok(/听雨洞|竹影小筑|灵泉谷|云海崖/.test(setupText), '地点卡应显示随机抽到的地点之一')
     assert.equal(find((n) => n.tag === 'nav'), undefined, '未开局时不应出现标签栏')
 
-    // 2. 填写道号、建立洞府（地点用随机抽到的）
+    // 2. 填写道号、开启修行（地点用随机抽到的）；提交即自动开始修炼
     const input = find((n) => n.tag === 'input')
     assert.ok(input && input.props.id === 'xsyx-name')
     input.props.onChange({ target: { value: '小蓝' } })
@@ -292,15 +292,21 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
     assert.match(after, /洞府/)
     assert.match(after, /小蓝/)
     assert.match(after, /听雨洞|竹影小筑|灵泉谷|云海崖/)
-    assert.match(after, /未开始修炼 · 点右侧开始/, '建立洞府后不会自动开始修炼')
-    assert.match(after, /开始修炼/)
-    assert.doesNotMatch(after, /打坐中 · 每 3 秒/, '未开始修炼时不应显示打坐计时')
+    assert.match(after, /暂停修炼/, '开启修行后应处于打坐中（可暂停）')
+    assert.match(after, /打坐中 · 每 3 秒 \+/, '开启修行后应立即显示打坐计时')
+    assert.doesNotMatch(after, /未开始修炼 · 点右侧开始/, '0.4.0 起入道设定提交即自动开始修炼')
+    assert.doesNotMatch(after, /开始修炼/, '不再需要第二个「开始修炼」按钮')
     assert.match(after, /洞府经营/)
-    assert.match(after, /可用修为/)
+    assert.match(after, /进度条修为/)
+    assert.doesNotMatch(after, /可用修为/)
     assert.match(after, /升级 · 100 修为/)
 
-    // 2.1 点了「开始修炼」才进入打坐状态
-    await clickButton('开始修炼')
+    // 2.1 暂停 → 继续修炼
+    await clickButton('暂停修炼')
+    const pausedText = text()
+    assert.match(pausedText, /继续修炼/)
+    assert.match(pausedText, /已暂停修炼 · 点右侧继续/)
+    await clickButton('继续修炼')
     const runningText = text()
     assert.match(runningText, /暂停修炼/)
     assert.match(runningText, /打坐中 · 每 3 秒 \+/)
@@ -393,7 +399,7 @@ test('面板：突破成功与失败的结果都会常驻显示且不重复，�
   await clickExact('洞府')
   assert.doesNotMatch(text(), /突破成功！已踏入筑基期/)
 
-  // 3) 失败：进度回退到 85%，结果条仍应常驻并给出下次成功率
+  // 3) 失败：清空本境进度条，结果条仍应常驻并给出下次成功率
   state.xp = game.REALMS[1].endAt
   roll = 0.999
   r.mount(main.comp)
@@ -401,11 +407,11 @@ test('面板：突破成功与失败的结果都会常驻显示且不重复，�
   assert.match(text(), /九层圆满 · 待突破至 金丹期/)
   await clickExact('尝试突破')
   t = text()
-  assert.match(t, /突破失败，损失 \d+ 修为。下次成功率提升至 \d+%/)
-  assert.match(t, /待突破至 金丹期/, '失败后仍在筑基期，但已不再圆满')
-  assert.equal(count(t, '突破失败，损失'), 1, '失败提示不应重复')
+  assert.match(t, /突破失败，本境进度条已清空。下次成功率提升至 \d+%/)
+  assert.doesNotMatch(t, /九层圆满 · 待突破至/, '失败后仍在筑基期，但已不再圆满、无突破按钮')
+  assert.equal(count(t, '突破失败，本境进度条已清空'), 1, '失败提示不应重复')
   assert.equal(find((n) => n.tag === 'div' && String(n.props.className || '').includes('xsyx-break-msg')), undefined, '有本次结果时不应再显示旧的「上一次突破」行')
   assert.equal(find((n) => n.tag === 'button' && textOf(n).includes('尝试突破')), undefined, '失败后突破按钮应消失')
   await r.pass()
-  assert.match(text(), /突破失败，损失 \d+ 修为/, '失败后结果条仍应显示')
+  assert.match(text(), /突破失败，本境进度条已清空/, '失败后结果条仍应显示')
 })
