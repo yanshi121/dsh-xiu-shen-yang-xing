@@ -98,3 +98,10 @@ node --test
 ```
 
 纯规则在 [lib/game.js](lib/game.js)，宿主在 [index.js](index.js)，界面在 [client.js](client.js)。更细的数值与流程见 [docs/DETAIL.md](docs/DETAIL.md)，版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 版本号约定
+
+- 大变动：增加一级版本号 → `x.0.0`
+- 添加功能：增加二级版本号 → `0.x.0`
+- 修改错误和数字：增加三级版本号 → `0.0.x`
+- 即在当前版本号的对应位上 +1（当前 `0.6.0`：修错 → `0.6.1`，加功能 → `0.7.0`，大变动 → `1.0.0`）。
