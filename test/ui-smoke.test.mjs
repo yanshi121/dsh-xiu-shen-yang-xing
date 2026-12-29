@@ -292,24 +292,21 @@ test('面板：未开局显示入道设定，提交开局后进入洞府并切�
     assert.match(after, /洞府/)
     assert.match(after, /小蓝/)
     assert.match(after, /听雨洞|竹影小筑|灵泉谷|云海崖/)
-    assert.match(after, /暂停修炼/, '开启修行后应处于打坐中（可暂停）')
-    assert.match(after, /打坐中 · 每 3 秒 \+/, '开启修行后应立即显示打坐计时')
-    assert.doesNotMatch(after, /未开始修炼 · 点右侧开始/, '0.4.0 起入道设定提交即自动开始修炼')
-    assert.doesNotMatch(after, /开始修炼/, '不再需要第二个「开始修炼」按钮')
+    assert.match(after, /打坐中 · 每 3 秒 \+/, '开启修行后立即自动打坐（没有开始按钮）')
+    assert.doesNotMatch(after, /开始修炼/, '0.5.0 起不再需要第二个「开始修炼」按钮')
+    assert.doesNotMatch(after, /暂停修炼|继续修炼|停止修炼/, '没有修炼开关：不渲染暂停/继续按钮')
     assert.match(after, /洞府经营/)
-    assert.match(after, /进度条修为/)
-    assert.doesNotMatch(after, /可用修为/)
+    assert.match(after, /当前修为/, '经营区展示经验条上的当前修为')
+    assert.doesNotMatch(after, /可用修为|进度条修为/, '旧口径的「可用修为 / 进度条修为」说法不再出现')
     assert.match(after, /升级 · 100 修为/)
+    assert.equal(find((n) => n.tag === 'button' && /暂停|继续|开始修炼/.test(textOf(n))), undefined)
 
-    // 2.1 暂停 → 继续修炼
-    await clickButton('暂停修炼')
-    const pausedText = text()
-    assert.match(pausedText, /继续修炼/)
-    assert.match(pausedText, /已暂停修炼 · 点右侧继续/)
-    await clickButton('继续修炼')
-    const runningText = text()
-    assert.match(runningText, /暂停修炼/)
-    assert.match(runningText, /打坐中 · 每 3 秒 \+/)
+    // 2.1 停留期间自动累计：不点任何开关按钮，修为也会自己涨
+    const xpBefore = r.tree() && Number((find((n) => n.tag === 'span' && String(n.props.className || '').includes('xsyx-wallet')) || { children: ['0'] }).children[0])
+    await r.pass()
+    const xpAfter = Number((find((n) => n.tag === 'span' && String(n.props.className || '').includes('xsyx-wallet')) || { children: ['0'] }).children[0])
+    assert.ok(Number.isFinite(xpBefore) && Number.isFinite(xpAfter), '应能读到当前修为数字')
+    assert.ok(xpAfter >= xpBefore, '不点任何按钮，停留期间修为单调不减')
 
     // 3. 四个标签逐一渲染
     await clickButton('修为统计')
@@ -344,6 +341,7 @@ test('面板：突破成功与失败的结果都会常驻显示且不重复，�
   const state = game.createInitialState(NOW)
   game.completeSetup(state, { name: '小蓝', locationId: 'yunhai', talentId: 'guomu', now: NOW })
   state.xp = game.REALMS[0].endAt
+  state.peakXp = state.xp
   state.breakthrough = { fails: 0, attempts: 0, success: 0 }
   let roll = 0
   const snap = () => game.buildSnapshot(state, { now: NOW, activeTasks: 0 })
@@ -401,6 +399,7 @@ test('面板：突破成功与失败的结果都会常驻显示且不重复，�
 
   // 3) 失败：清空本境进度条，结果条仍应常驻并给出下次成功率
   state.xp = game.REALMS[1].endAt
+  state.peakXp = state.xp
   roll = 0.999
   r.mount(main.comp)
   await r.settle()

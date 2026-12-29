@@ -3,9 +3,9 @@
  *
  * 职责：
  *  - 存档：%DSH_HOME%/xiu-shen-yang-xing/save.json（可用环境变量 XSYX_SAVE_PATH 或 config.saveFile 覆盖）
- *  - 修炼：入道设定页点「开启修行」提交即自动开始，每 3 秒累积修为；之后可手动暂停/继续。
- *    读到已开局的存档（含旧档）自动开始；每次启动不补算离线收益
- *  - 任务事件：监听 session/event，任务进行中打坐收益 ×2，回合正常完成且修炼中时结算历练（×2）并可能触发奇遇
+ *  - 修炼：没有开关。入道设定提交后，只要 Harness 开着就自动修炼，每 3 秒累积修为；
+ *    关闭 Harness 即停止，下次启动从此刻续上（不补算关闭期间的收益）
+ *  - 任务事件：监听 session/event，任务进行中打坐收益 ×2，回合正常完成时结算历练（×2）并可能触发奇遇
  *  - HTTP 路由：/api/xiu-shen-yang-xing/state 与 /action，供 Client 面板轮询与确认奇遇
  */
 import fs from 'node:fs'
@@ -18,9 +18,7 @@ import {
   completeSetup,
   createInitialState,
   normalizeState,
-  pauseMeditation,
   settleTask,
-  startMeditation,
   tickAccrual,
   upgrade,
 } from './lib/game.js'
@@ -89,7 +87,7 @@ export function apply(ctx, config = {}) {
     return gained
   }
 
-  // 启动不结算离线收益：把 lastTickAt 对齐到此刻。已开局的存档读档即 running=true（自动开始）。顺手落盘一次以完成旧档迁移。
+  // 启动不结算离线收益：把 lastTickAt 对齐到此刻。已开局的存档读档后自动继续修炼。顺手落盘一次以完成旧档迁移。
   {
     state.lastTickAt = Date.now()
     persist()
@@ -101,7 +99,6 @@ export function apply(ctx, config = {}) {
       clearInterval(timer)
       try {
         tick()
-        state.running = false
         persist()
       } catch (err) {
         console.error('[xiu-shen-yang-xing] 停用时保存失败：', err)
@@ -207,17 +204,6 @@ export function apply(ctx, config = {}) {
               if (!result.ok) return jsonResponse({ ok: false, error: result.message || result.error, snapshot: snapshot() }, 400)
               persist()
               return jsonResponse({ ok: true, snapshot: snapshot() })
-            }
-            if (body?.action === 'start') {
-              const result = startMeditation(state, { now: Date.now() })
-              if (!result.ok) return jsonResponse({ ok: false, error: result.message || result.error, snapshot: snapshot() }, 409)
-              persist()
-              return jsonResponse({ ok: true, result, snapshot: snapshot() })
-            }
-            if (body?.action === 'pause') {
-              const result = pauseMeditation(state, { now: Date.now(), taskActive: active.size > 0 })
-              persist()
-              return jsonResponse({ ok: true, result, snapshot: snapshot() })
             }
             if (body?.action === 'upgrade') {
               const result = upgrade(state, body?.kind)

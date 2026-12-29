@@ -386,16 +386,8 @@ window.__ModuleLoader__.load({
 .xsyx-stats-card .xsyx-rule-list { margin-top: 14px; }
 .xsyx-field-head .xsyx-ghost { margin-top: 0; align-self: center; }
 
-/* ---- 开始/暂停开关与洞府经营 v0.3.0 ---- */
+/* ---- 修炼状态与洞府经营 ---- */
 .xsyx-run { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-.xsyx-run-btn { appearance: none; font-family: var(--x-body); font-size: 13px; font-weight: 700; letter-spacing: 1px; border-radius: 999px; padding: 8px 18px; cursor: pointer; border: 1px solid transparent; color: #fbf5e9; background: #2f8f6b; box-shadow: 0 10px 18px -12px rgba(47,143,107,.9), inset 0 1px 0 rgba(255,255,255,.18); transition: transform .12s ease, filter .15s ease; white-space: nowrap; }
-.xsyx-run-btn:hover { filter: brightness(1.06); }
-.xsyx-run-btn:active { transform: translateY(1px); }
-.xsyx-run-btn:focus-visible { outline: 2px solid var(--x-text); outline-offset: 3px; }
-.xsyx-run-btn.is-pause { background: var(--x-card); color: var(--x-text); border-color: var(--x-hairline); box-shadow: none; }
-.xsyx-run-btn:disabled { opacity: .65; cursor: progress; }
-.xsyx-status.is-idle { color: var(--x-text-2); }
-.xsyx-status.is-idle .xsyx-status-dot { background: #9aa3a0; box-shadow: 0 0 0 4px color-mix(in srgb, #9aa3a0 18%, transparent); animation: none; }
 .xsyx-talent-loc { border-color: color-mix(in srgb, #2f8f6b 40%, var(--x-hairline)); background: linear-gradient(180deg, color-mix(in srgb, #2f8f6b 7%, var(--x-card)), var(--x-card)); }
 .xsyx-talent-loc .xsyx-talent-glyph { background: #2f8f6b; box-shadow: inset 0 0 0 2px rgba(255,255,255,.22), 0 10px 18px -12px rgba(47,143,107,.85); }
 .xsyx-up { margin-top: 12px; padding: 16px 20px 14px; }
@@ -682,14 +674,13 @@ window.__ModuleLoader__.load({
 
     function Hero({ snap }) {
       const active = snap.activeTasks > 0
-      const running = Boolean(snap.running)
       const s = snap.setup
       const loc = s && s.location ? s.location : null
       const r = snap.realm
       const particles = [[12, '0s', 5], [26, '1.4s', 3], [44, '2.6s', 4], [58, '0.8s', 6], [72, '2.1s', 3], [84, '3.2s', 5], [36, '3.8s', 3]]
       const caption = (loc && SCENE_CAPTIONS[loc.id]) || '一呼一吸，皆是修为'
-      const chipText = !running ? '静修未启 · 待开始' : (active ? '任务中 · 双倍修炼' : (r.readyBreakthrough ? '九层圆满 · 待突破' : '吐纳中'))
-      const chipHot = running && (active || r.readyBreakthrough)
+      const chipText = active ? '任务中 · 双倍修炼' : (r.readyBreakthrough ? '九层圆满 · 待突破' : '吐纳中')
+      const chipHot = active || r.readyBreakthrough
       return h('section', { className: 'xsyx-hero', 'aria-label': '洞府画卷' },
         h(Scene),
         h('div', { className: 'xsyx-particles', 'aria-hidden': 'true' },
@@ -712,12 +703,14 @@ window.__ModuleLoader__.load({
       const c = snap.consts
       const pct = percent(r.progress)
       const nextText = r.next
-        ? (r.next.kind === 'layer' ? '距 ' + r.next.name + ' 还差 ' + fmtNum(r.toNext) : '九层圆满 · 待突破至 ' + r.next.name)
+        ? (r.next.kind === 'layer'
+          ? '距 ' + r.next.name + ' 还差 ' + fmtNum(r.toNext)
+          : (r.readyBreakthrough ? '九层圆满 · 待突破至 ' + r.next.name : '距本境圆满线还差 ' + fmtNum(r.toNext)))
         : '已臻圆满'
       const footText = r.next
         ? (r.next.kind === 'layer'
           ? '下一层 · ' + r.next.name + '（累计 ' + fmtNum(r.next.at) + ' 修为）'
-          : '本境终点 ' + fmtNum(r.realmEnd) + ' 修为 · 突破成功才可进入' + r.next.name)
+          : '本境圆满线 ' + fmtNum(r.realmEnd) + ' 修为 · 突破成功才可进入' + r.next.name)
         : '混元境圆满 · 修为 ' + fmtNum(r.maxXp)
       const last = bt.last
       return h(React.Fragment, null,
@@ -793,7 +786,7 @@ window.__ModuleLoader__.load({
       return h('section', { className: 'xsyx-card xsyx-up', 'aria-label': '洞府经营' },
         h('div', { className: 'xsyx-card-head' },
           h('h2', { className: 'xsyx-h2' }, '洞府经营'),
-          h('span', { className: 'xsyx-up-wallet' }, '进度条修为', h('b', { className: 'xsyx-wallet' }, fmtNum(spendable)))
+          h('span', { className: 'xsyx-up-wallet' }, '当前修为', h('b', { className: 'xsyx-wallet' }, fmtNum(spendable)))
         ),
         h('div', { className: 'xsyx-up-grid' }, rows.map(({ kind, label, item }) => {
           if (!item) return null
@@ -806,16 +799,16 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'xsyx-up-lv' }, 'Lv.' + item.level + ' / ' + item.maxLevel)),
               h('div', { className: 'xsyx-up-line' }, '当前加成 ', h('b', null, pctRate(item.bonus)),
                 maxed ? ' · 已满级' : (' → 下一级 ' + pctRate(item.nextBonus))),
-              h('div', { className: 'xsyx-up-note' }, '消耗本境进度条修为 · 加成只进加成修为')
+              h('div', { className: 'xsyx-up-note' }, '只花当前修为 · 不会掉级、不掉层 · 加成只进加成修为')
             ),
             h('button', {
               type: 'button', className: 'xsyx-up-btn', disabled: !!busy || maxed || !affordable,
-              title: maxed ? '已满级' : (affordable ? '' : '本境进度条修为不足'),
+              title: maxed ? '已满级' : (affordable ? '' : '当前修为不足'),
               onClick: () => { if (typeof onUpgrade === 'function') onUpgrade(kind) },
             }, maxed ? '已满级' : ('升级 · ' + fmtNum(item.upgradeCost) + ' 修为'))
           )
         })),
-        h('div', { className: 'xsyx-up-note-wrap' }, '升级花的是当前大境界进度条里的修为：扣掉后进度条随之回退（保底留在本境一层），但累计统计和修仙日历不回退。升级带来的额外收益只进加成修为。'),
+        h('div', { className: 'xsyx-up-note-wrap' }, '升级花的是经验条上的当前修为（不是累计经验）：扣多少，修为进度就回退多少，但境界与层不会掉，累计统计和修仙日历也不回退；修为不够就升不了。升级带来的额外收益只进加成修为。'),
         error ? h('div', { className: 'xsyx-up-error', role: 'alert' }, error) : null
       )
     }
@@ -827,11 +820,11 @@ window.__ModuleLoader__.load({
       const s = snap.setup
       const tasks = snap.recentTasks || []
       const tips = [
-        ['修炼开关', '在入道设定页点「开启修行」后即自动开始计时：每 ' + seconds(c.tickMs) + ' 秒 +' + c.tickXp + ' 基础修为（任务中 ×2）。之后可随时点右上角暂停或继续；暂停期间不计收益，也不结算任务历练与奇遇；再次打开 Harness 会自动继续。'],
-        ['任务双倍', '修炼中执行任务：打坐修为 ×2；任务完成结算的历练修为也 ×2；天赋与地点加成再作用于其上。暂停期间任务不结算。'],
+        ['自动修炼', '入道设定页点「开启修行」后即自动开始：只要 Harness 开着，每 ' + seconds(c.tickMs) + ' 秒 +' + c.tickXp + ' 基础修为（任务中 ×2）。关闭 Harness 即停止，下次打开从此刻续上，不补算关闭期间的修为。'],
+        ['任务双倍', '执行任务时：打坐修为 ×2；任务完成结算的历练修为也 ×2；天赋与地点加成再作用于其上；正常完成的任务还可能触发奇遇。'],
         ['境界与突破', '共 ' + c.realms + ' 境 × ' + c.layers + ' 层 = ' + c.maxLevel + ' 级。每境九层圆满后会卡在瓶颈，必须突破成功才能进入下一境；成功率基础 ' + plainRate(c.breakthroughBase) + '、每重境 −' + plainRate(c.breakthroughStep) + '。突破失败会清空本境进度条（回到本境一层），但累计统计与修仙日历不回退；下次成功率 +' + plainRate(c.breakthroughPity) + '。'],
         ['奇遇与日历', '完成任务有 ' + Math.round(c.triggerChance * 100) + '% 概率触发奇遇，修为在动态区间内随机取整，同样享受加成。修仙日历只按「基础修为」着色，加成修为不计入颜色，单独看「修为统计」。'],
-        ['洞府经营', '地点与天赋用当前大境界进度条里的修为升级，最高 ' + c.upgradeMaxLevel + ' 级：地点每级 +' + plainRate(c.locationUpgradeStep) + '，天赋每级 +' + plainRate(c.talentUpgradeStep) + '。扣掉进度条会回退，但累计统计与日历颜色不变；升级带来的收益只计入加成修为。'],
+        ['洞府经营', '地点与天赋用经验条上的当前修为升级，最高 ' + c.upgradeMaxLevel + ' 级：地点每级 +' + plainRate(c.locationUpgradeStep) + '，天赋每级 +' + plainRate(c.talentUpgradeStep) + '。升级扣的是当前修为，扣掉后修为进度回退，但不会掉级、不掉层、不掉境，累计统计与日历颜色不变；修为不够就升不了。升级带来的收益只计入加成修为。'],
       ]
       return h(React.Fragment, null,
         h(Hero, { snap }),
@@ -1079,7 +1072,7 @@ window.__ModuleLoader__.load({
         '日历颜色只按「基础修为」着色，加成修为不参与着色。',
         '基础修为 = 打坐每跳的原始修为（任务中 ×2）+ 历练基数 + 奇遇区间随机取出的那个数。',
         '加成修为 = 实际入账 − 基础修为，包含任务历练双倍多出来的那一份，以及天赋与地点的加成。',
-        '每次入账时就把基础与加成分开记账；升级地点/天赋与突破失败只扣当前进度条（xp），不回冲已入账的累计统计与日历记录。',
+        '每次入账时就把基础与加成分开记账；升级地点/天赋只扣当前修为（境界与层不会掉），突破失败清空本大境界进度条，两者都只改 xp，不回冲已入账的累计统计与日历记录。',
         '九层圆满、尚未突破时修为封顶不再增长；突破成功后会从下一境的开头重新累积。',
       ]
       return h('div', { className: 'xsyx-stats-page' },
@@ -1286,7 +1279,7 @@ window.__ModuleLoader__.load({
           shownError ? h('div', { className: 'xsyx-setup-error', role: 'alert' }, shownError) : null,
           h('button', { type: 'submit', className: 'xsyx-cta', disabled: busy === 'setup' }, busy === 'setup' ? '正在开启修行…' : '开启修行'),
           h('div', { className: 'xsyx-setup-foot' },
-            '点「开启修行」即开始计时，之后打开 Harness 会自动继续打坐；修炼中任务修为 ×2、完成后可能触发奇遇；地点与天赋可花本境进度条修为升级，进度条会随消耗回退，但累计统计与日历颜色不受影响。'
+            '点「开启修行」即开始计时：Harness 开着就在打坐、关闭即停（不补算关闭期间）。任务修为 ×2、完成后可能触发奇遇；地点与天赋可花经验条上的当前修为升级，不够不能升，扣掉后修为进度回退但不会掉级、不掉层，累计统计与日历颜色不受影响。'
           )
         )
       )
@@ -1381,21 +1374,6 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
-      const toggleMeditation = async () => {
-        const action = snap && snap.running ? 'pause' : 'start'
-        setBusy(action)
-        setActionError(null)
-        try {
-          const data = await postJson(API_ACTION, { action })
-          if (data && data.ok && data.snapshot) setSnap(data.snapshot)
-          else setActionError((data && data.error) || (action === 'start' ? '继续修炼没成功' : '暂停没成功'))
-        } catch (e) {
-          setActionError((action === 'start' ? '继续修炼没成功：' : '暂停没成功：') + String((e && e.message) || e))
-        } finally {
-          setBusy(null)
-        }
-      }
-
       const doUpgrade = async (kind) => {
         setBusy('upgrade')
         setUpgradeError(null)
@@ -1448,19 +1426,12 @@ window.__ModuleLoader__.load({
             ),
             h('div', { className: 'xsyx-head-side' },
               ready ? h('div', { className: 'xsyx-run' },
-                h('div', { className: 'xsyx-status' + (snap.running ? (active ? ' is-active' : '') : ' is-idle'), role: 'status' },
+                h('div', { className: 'xsyx-status' + (active ? ' is-active' : ''), role: 'status' },
                   h('span', { className: 'xsyx-status-dot', 'aria-hidden': 'true' }),
-                  !snap.running
-                    ? '已暂停修炼 · 点右侧继续'
-                    : active
-                      ? '任务进行中 · 打坐收益 ×' + Math.round(snap.perTick / Math.max(1, snap.consts.tickXp))
-                      : '打坐中 · 每 ' + seconds(snap.tickMs) + ' 秒 +' + fmtTick(snap.perTickTotal) + ' 修为'
-                ),
-                h('button', {
-                  type: 'button', className: 'xsyx-run-btn' + (snap.running ? ' is-pause' : ''),
-                  disabled: busy === 'start' || busy === 'pause',
-                  onClick: toggleMeditation,
-                }, busy === 'start' ? '继续中…' : busy === 'pause' ? '暂停中…' : (snap.running ? '暂停修炼' : '继续修炼'))
+                  active
+                    ? '任务进行中 · 打坐收益 ×' + Math.round(snap.perTick / Math.max(1, snap.consts.tickXp))
+                    : '打坐中 · 每 ' + seconds(snap.tickMs) + ' 秒 +' + fmtTick(snap.perTickTotal) + ' 修为'
+                )
               ) : null,
               error ? h('div', { className: 'xsyx-head-error', role: 'alert' }, '连接中断，正在重试…') : null
             )
@@ -1481,7 +1452,7 @@ window.__ModuleLoader__.load({
             : h('main', null, h(SetupPage, { snap: snap, onSetup: doSetup, busy: busy, error: actionError })),
           h('div', { className: 'xsyx-foot' },
             ready
-              ? ('自动存档 · ' + (snap.running ? '修炼中每 ' + seconds(snap.tickMs) + ' 秒积累修为' : '已暂停修炼，点右上角「继续修炼」') + ' · 加成合计 ' + pctRate(snap.bonusRate || 0))
+              ? ('自动存档 · 开着 Harness 就持续修炼，每 ' + seconds(snap.tickMs) + ' 秒积累修为 · 加成合计 ' + pctRate(snap.bonusRate || 0))
               : '自动存档 · 道号、地点、天赋在开启修行时只定一次'
           )
         ),
