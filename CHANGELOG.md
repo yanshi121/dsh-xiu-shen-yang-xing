@@ -1,5 +1,16 @@
 # 更新记录
 
+## 0.6.2 — 2026-12-30
+
+仓库整理（参考 awesome-dsh-plugin 贡献指南，让插件可按「源码可安装」的标准投稿；玩法与数值无变化）：
+
+- `package.json`：版本升到 0.6.2，补齐 `repository`（指向 https://github.com/yanshi121/dsh-xiu-shen-yang-xing.git）、`homepage`、`bugs`；`files` 加入 `screenshots.json`、`assets`、`CHANGELOG.md`。`dsh.bundle.patch`（`./cordis.patch.yml`）与 `dsh.client` 保持原样。
+- 新增位图图标：`assets/icon-180.png`（180×180，GitHub 托管的 PNG，满足商店图标要求，不收 SVG 的限制由它规避）与 `assets/icon-512.png`（512×512），均由 `icon.svg` 渲染；`icon.svg` 继续用于插件面板内的 `./icon` 导出。
+- 新增 `screenshots.json`：按贡献指南在自己仓库 `package.json` 旁声明 1–8 张截图的相对路径；本次 5 张，均为真实 DSH 窗口截图裁出的面板区域：`assets/screenshots/01-dongfu.png`、`02-calendar.png`、`03-encounter-modal.png`、`04-encounter-log.png`、`05-stats.png`。
+- README：安装说明改用真实 `git clone` 地址，补充界面截图、0.6.2 更新、仓库信息；`docs/DETAIL.md` 标题版本号同步。
+- 检查：没有第三方依赖，无需 npm install；官方 `@deepseek-ai/*` 仅出现在 `dsh.client.inject`（运行时注入声明，不是 npm 依赖）；三套测试 34 个用例全部通过。
+- 仓库设置：GitHub 仓库添加 `dsh-plugin` 等 topic。
+
 ## 0.6.1 — 2026-12-29
 
 数值调整（按老大要求：「调整数值，不是每 3 秒，而是 5 秒」）：

@@ -2,21 +2,39 @@
 
 给 DeepSeek Harness 左侧加一栏「修身养性」：你干活，洞府里的修士打坐。活干完了，修为和奇遇也来了。
 
-当前版本：**0.6.1**
+仓库：[yanshi121/dsh-xiu-shen-yang-xing](https://github.com/yanshi121/dsh-xiu-shen-yang-xing) · 当前版本：**0.6.2**
 
 ## 安装
 
 1. 先装好 DeepSeek Harness（桌面版或 Web 版）。
-2. 把本仓库克隆或下载到本机，例如：
+2. 把本仓库克隆到本机：
 
    ```powershell
-   git clone <仓库地址>
+   git clone https://github.com/yanshi121/dsh-xiu-shen-yang-xing.git
    ```
 
-3. 在 DSH 的插件管理里以本地目录方式安装本仓库目录（`dsh-xiu-shen-yang-xing/package.json` 声明了 `dsh.bundle.patch`，插件管理器会完成安装并启用）。
+3. 在 DSH 的插件管理里以本地目录方式安装本仓库目录（`package.json` 声明了 `dsh.bundle.patch` 指向 `./cordis.patch.yml`，插件管理器会完成安装并启用；也可用 GitHub 仓库地址直接添加）。
 4. 左侧栏出现「修身养性」后点开即可；没看到就刷新或重启一次 DSH。
 
-> 只支持已声明 `dsh.bundle` 的 DSH 版本。不是 npm 包，不需要 `npm install`，也不依赖网络。
+> 只支持已声明 `dsh.bundle` 的 DSH 版本。未发布 npm 包，不需要 `npm install`（没有第三方依赖与构建步骤），也不依赖网络。
+
+## 界面截图
+
+| 洞府 | 修仙日历 |
+| --- | --- |
+| ![洞府](assets/screenshots/01-dongfu.png) | ![修仙日历](assets/screenshots/02-calendar.png) |
+
+| 奇遇弹窗 | 奇遇簿 | 修为统计 |
+| --- | --- | --- |
+| ![奇遇弹窗](assets/screenshots/03-encounter-modal.png) | ![奇遇簿](assets/screenshots/04-encounter-log.png) | ![修为统计](assets/screenshots/05-stats.png) |
+
+截图清单同时声明在 [screenshots.json](screenshots.json)。位图图标见 [assets/icon-180.png](assets/icon-180.png)（180×180）与 [assets/icon-512.png](assets/icon-512.png)（512×512）。
+
+## 0.6.2 更新
+
+- **按 awesome-dsh-plugin 贡献指南整理仓库元数据**：`package.json` 补齐 `repository` / `homepage` / `bugs`，`files` 加入 `screenshots.json`、`assets`、`CHANGELOG.md`。
+- **补齐商店素材**：新增 GitHub 托管的位图图标 `assets/icon-180.png` / `assets/icon-512.png`（由 `icon.svg` 渲染），新增 `screenshots.json` 声明 5 张真实 DSH 界面截图（洞府、修仙日历、奇遇弹窗、奇遇簿、修为统计）。
+- **README**：安装说明改用真实仓库地址，补充截图与仓库信息；玩法与数值没有变化，三套测试共 34 个用例全部通过。
 
 ## 0.6.1 更新
 
@@ -109,4 +127,10 @@ node --test
 - 大变动：增加一级版本号 → `x.0.0`
 - 添加功能：增加二级版本号 → `0.x.0`
 - 修改错误和数字：增加三级版本号 → `0.0.x`
-- 即在当前版本号的对应位上 +1（当前 `0.6.0`：修错 → `0.6.1`，加功能 → `0.7.0`，大变动 → `1.0.0`）。
+- 即在当前版本号的对应位上 +1（当前 `0.6.2`：修错 → `0.6.3`，加功能 → `0.7.0`，大变动 → `1.0.0`）。
+
+## 仓库信息
+
+- 源码、问题反馈：[GitHub · yanshi121/dsh-xiu-shen-yang-xing](https://github.com/yanshi121/dsh-xiu-shen-yang-xing)
+- 许可证：MIT（见 [LICENSE](LICENSE)）
+- 版本记录：[CHANGELOG.md](CHANGELOG.md) · 细节说明：[docs/DETAIL.md](docs/DETAIL.md)

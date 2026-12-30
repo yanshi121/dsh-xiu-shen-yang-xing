@@ -1,10 +1,18 @@
 {
   "name": "dsh-xiu-shen-yang-xing",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "description": "修身养性：DeepSeek Harness 摸鱼修仙插件。左侧栏入口，挂机自动修炼，任务经验双倍，任务完成触发奇遇，附带修仙日历。",
   "type": "module",
   "main": "./index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yanshi121/dsh-xiu-shen-yang-xing.git"
+  },
+  "homepage": "https://github.com/yanshi121/dsh-xiu-shen-yang-xing#readme",
+  "bugs": {
+    "url": "https://github.com/yanshi121/dsh-xiu-shen-yang-xing/issues"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -20,6 +28,9 @@
     "docs",
     "cordis.patch.yml",
     "icon.svg",
+    "screenshots.json",
+    "assets",
+    "CHANGELOG.md",
     "README.md"
   ],
   "keywords": [
